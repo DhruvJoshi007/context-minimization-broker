@@ -1,12 +1,16 @@
 # Context broker prototype
 
+**Live demo (runs in your browser, no install):** https://dhruvjoshi007.github.io/context-minimization-broker/
+
+The live page is a JavaScript port of the Python code (`broker.js` and `index.html`). The attacker's listener is simulated inside the page, so nothing leaves your browser. The Python version below is the main prototype and the one `demo.py` tests. Both give the same counts on the same inputs, and we keep them in step by hand.
+
 A small demo of one idea: an agent should get only the fields its task needs, and what it sends out should be checked. Everything is simulated. The employees are made up, the "agent" is a rule-based script (no LLM), and the attacker is a local script on port 9000.
 
 ## Run it
 
 ```bash
 python3 cbroker/listener.py 9000   # the attacker's listener
-python3 server.py 8766             # the demo UI at http://localhost:8766
+python3 server.py 8766             # the demo UI at http://localhost:8766 (Python)
 python3 -I demo.py                 # headless checks, no sockets needed
 ```
 
