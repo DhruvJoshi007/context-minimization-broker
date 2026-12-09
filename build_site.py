@@ -48,7 +48,13 @@ HOME = """  <header class="hero">
   </div>
 """
 
-DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mode-note"></p>') + """  <div class="demo">
+DEMO = """  <header class="hero">
+    <h1>Try the prototype</h1>
+    <p>Ask an HR question while a poisoned wiki page tries to steal the employee record. Run it with and without the broker and compare what reached the attacker. Simulated data, scripted agent.</p>
+    <div class="cta"><a class="btn" href="#try">Try the prototype</a><a class="btn alt" href="how.html">How it works</a><a class="btn alt" href="video.html">Watch the video</a></div>
+    <p class="lede" id="mode-note"></p>
+  </header>
+  <div class="demo" id="try">
     <div class="panel controls">
       <label class="h" for="q">Question</label>
       <input type="text" id="q" value="Is Priya eligible for 5 days leave?">
