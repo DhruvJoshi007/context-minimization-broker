@@ -27,7 +27,7 @@ class H(BaseHTTPRequestHandler):
         self._json({"error": error, "code": code}, status)
 
     def _asset(self, name):
-        types = {".mp4": "video/mp4", ".jpg": "image/jpeg"}
+        types = {".mp4": "video/mp4", ".jpg": "image/jpeg", ".css": "text/css", ".js": "text/javascript"}
         path = os.path.join(ROOT, "assets", name)
         ext = os.path.splitext(name)[1]
         if ext not in types or not os.path.isfile(path):
@@ -62,8 +62,11 @@ class H(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
             if u.path in ("/", "/index.html"):
-                with open(os.path.join(ROOT, "static", "index.html"), "rb") as f:
-                    body = f.read()
+                # one page for both versions: swap the browser-only adapter for the API one
+                with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
+                    html = f.read()
+                html = html.replace('<script src="broker.js"></script>\n', "").replace("adapter-local.js", "adapter-api.js")
+                body = html.encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))

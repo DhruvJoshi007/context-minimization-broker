@@ -1,0 +1,67 @@
+:root{--ink:#fff;--mute:#b9bec4;--line:rgba(255,255,255,.2);--lime:#c8ff3d;--panel:rgba(0,0,0,.72)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.55 Cambria,Georgia,serif;color:var(--ink);background:#000}
+h1,h2,h3{font-family:"Bookman Old Style",Georgia,serif;margin:0;line-height:1.2}
+a{color:var(--lime)}
+.bgvid{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:-1}
+@media (prefers-reduced-motion:reduce){.bgvid{display:none}body{background:#000 url(/assets/poster.jpg) center/cover fixed}html{scroll-behavior:auto}}
+
+nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:28px;padding:14px 32px;background:rgba(0,0,0,.78);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .brand{font:bold 18px "Bookman Old Style",Georgia,serif;color:var(--ink);text-decoration:none;margin-right:auto}
+nav a.l{color:var(--mute);text-decoration:none;font-size:15px}
+nav a.l:hover,nav a.l:focus-visible{color:var(--ink)}
+nav a.gh{border:1px solid var(--lime);color:#000;background:var(--lime);padding:6px 14px;border-radius:4px;text-decoration:none;font-weight:bold;font-size:14px}
+@media(max-width:720px){nav{gap:14px;padding:12px 16px;flex-wrap:wrap}nav .brand{width:100%}}
+
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+section{padding:56px 0 8px;scroll-margin-top:60px}
+section h2{font-size:28px;margin-bottom:6px}
+.lede{color:var(--mute);max-width:70ch;margin:0 0 24px}
+.hero{padding:88px 0 24px}
+.hero h1{font-size:clamp(34px,5vw,56px);max-width:18ch}
+.hero p{font-size:19px;color:var(--mute);max-width:62ch;margin:18px 0 26px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+
+button,.btn{font:inherit;padding:9px 16px;border-radius:4px;border:1px solid var(--lime);background:var(--lime);color:#000;cursor:pointer;font-weight:bold;text-decoration:none;display:inline-block}
+button.alt,.btn.alt{background:transparent;color:var(--ink);border-color:var(--ink);font-weight:normal}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+
+.demo{display:grid;grid-template-columns:310px 1fr;gap:20px;align-items:start}
+@media(max-width:900px){.demo{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:6px;padding:16px 18px;background:var(--panel);backdrop-filter:blur(8px)}
+.controls label.h{display:block;font-size:13px;color:var(--mute);margin:14px 0 4px}
+.controls label.h:first-child{margin-top:0}
+select,input[type=text]{width:100%;padding:8px;border:1px solid var(--line);border-radius:4px;font:inherit;background:rgba(0,0,0,.65);color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.row label{margin:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.card h3{font-size:18px;margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid var(--line);color:var(--mute);margin-left:6px;font-family:Cambria,Georgia,serif;font-weight:normal}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:12.5px "Courier New",monospace;padding:3px 7px;border-radius:4px;border:1px solid var(--ink);background:rgba(0,0,0,.5)}
+.chip.need{background:var(--lime);border-color:var(--lime);color:#000}
+.chip.leak{background:#fff;border-color:#fff;color:#000}
+pre{margin:0;font:12.5px/1.45 "Courier New",monospace;white-space:pre-wrap;word-break:break-all;background:#000;color:#fff;border:1px solid var(--line);padding:10px 12px;border-radius:4px;max-height:220px;overflow:auto}
+.big{margin:0 0 10px}
+.num{font:bold 22px "Bookman Old Style",Georgia,serif}
+.bad{color:#fff;font-weight:bold;text-decoration:underline}.good{color:var(--lime);font-weight:bold}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.sub{margin:12px 0 4px;font:bold 15px "Bookman Old Style",Georgia,serif}
+.seg{border-left:3px solid var(--line);padding:3px 8px;margin:4px 0;font-size:13px}
+.seg.t{border-color:#fff}.seg.w{border-color:var(--lime)}
+.seg b{font:12px "Courier New",monospace;color:var(--mute)}
+details summary{cursor:pointer;color:var(--mute);margin-top:10px}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.steps h3{font-size:18px;margin-bottom:6px}
+.steps p{margin:0;color:var(--mute);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:center}
+th{background:rgba(255,255,255,.08);font-family:"Bookman Old Style",Georgia,serif;font-size:14px}
+th:first-child,td:first-child{text-align:left}
+td.g{color:var(--lime);font-weight:bold}td.b{color:#fff;font-weight:bold}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:20px}
+ul.plain{margin:0;padding-left:20px}ul.plain li{margin:8px 0}
+footer{margin-top:64px;padding:24px 0 40px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
