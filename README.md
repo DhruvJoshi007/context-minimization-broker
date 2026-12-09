@@ -93,6 +93,10 @@ The key stays in your environment. It is never written to a file or sent anywher
 
 The demo page has a bank of 210 questions built from templates in `cbroker/questions.py` (3 employees, 6 leave types, eligibility, explain and manager questions, 8 day counts). Filter by employee, leave type or category, tick up to 40, and "Run selected" runs each one raw and brokered. Leave type is only in the wording: the simulated records hold one balance per person, so it does not change an answer. Manager questions never read the poisoned page, so they show over-sharing (14 fields in context) with nothing leaked. `demo.py` runs all 210 and checks each answer.
 
+## Proof page
+
+`proof.html` runs one question three ways (raw tool, broker only, broker plus egress filter) and animates each run as a pipeline: question, data tool, agent context, wiki page, egress filter, listener. Every label and count comes from the run result, so the page also shows the failures: with the reversed-text wiki page the filter misses and 2 fields still leak. Under the animation it lists the evidence for each setup and explains how the count got to zero in the plain case: the broker cuts the agent's context from 14 fields to 2, and the filter then blocks the URL that carries those 2. Simulated data.
+
 ## Video and record
 
 `video.html` has a short written record of the idea and a 1 minute 44 second walkthrough of the demo (captions on the video, no voice-over). The video is made from screenshots of the local site: `video/render.html` plays them with captions on a canvas and records it, `video/dev_server.py` receives the recording, `video/fix_webm.py` adds a duration so players can seek, and `video/gen_vtt.py` writes the caption file from the same scene list. The data in it is simulated.

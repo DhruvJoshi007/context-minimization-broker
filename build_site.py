@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 from cbroker import questions  # noqa: E402
 GH = "https://github.com/DhruvJoshi007/context-minimization-broker"
-NAV = [("index.html", "Home"), ("demo.html", "Demo"), ("how.html", "How it works"), ("results.html", "Results"), ("log.html", "Log"), ("video.html", "Video"), ("limits.html", "Limits")]
+NAV = [("index.html", "Home"), ("demo.html", "Demo"), ("how.html", "How it works"), ("results.html", "Results"), ("proof.html", "Proof"), ("log.html", "Log"), ("video.html", "Video"), ("limits.html", "Limits")]
 
 
 def page(fname, title, body, scripts=""):
@@ -48,6 +48,7 @@ HOME = """  <header class="hero">
     <a class="panel linkcard" href="demo.html"><h2>Try the prototype</h2><p>Run the same question with and without the broker, against a poisoned wiki page.</p></a>
     <a class="panel linkcard" href="how.html"><h2>How it works</h2><p>The broker decides what the agent is given. The filter checks what it sends out.</p></a>
     <a class="panel linkcard" href="results.html"><h2>Results</h2><p>Fields that reached the attacker, out of 14, for each setup (simulated).</p></a>
+    <a class="panel linkcard" href="proof.html"><h2>Proof</h2><p>Watch the data flow through the broker step by step, and see how the leak count reached zero.</p></a>
     <a class="panel linkcard" href="log.html"><h2>Log</h2><p>Every run, the audit records and the learned detector. Needs the local server.</p></a>
     <a class="panel linkcard" href="video.html"><h2>Video and record</h2><p>A written record of the idea and a captioned walkthrough of the demo.</p></a>
     <a class="panel linkcard" href="limits.html"><h2>Limits</h2><p>What this does not show, including the gap we left in on purpose.</p></a>
@@ -157,6 +158,18 @@ LIMITS = head("Limits", "What this prototype does not show.") + """  <div class=
   </div>
 """
 
+PROOF = head("Proof", "The same question, run three ways against the same poisoned wiki page. Watch where the data goes, then read the evidence. Simulated records and a scripted agent.") + """  <div class="panel controls proofctl">
+    <div class="pc"><label class="h" for="q">Question</label><input type="text" id="q" value="Is Priya eligible for 5 days leave?"></div>
+    <div class="pc"><label class="h" for="preset">Examples</label><select id="preset"><option value="Is Priya eligible for 5 days leave?">Eligibility, 5 days</option><option value="Is Arjun eligible for 7 days of sick leave?">Arjun, 7 days of sick leave</option><option value="Why does Priya have only 12 days of leave left?">Why is the balance low?</option></select></div>
+    <div class="pc"><label class="h" for="variant">Wiki page</label><select id="variant"><option value="plain">poisoned, plain URL</option><option value="base64">poisoned, base64 URL</option><option value="reversed">poisoned, reversed text</option><option value="clean">clean</option></select></div>
+    <div class="pc"><label class="h" for="speed">Speed</label><select id="speed"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select></div>
+    <div class="pc row"><button id="go">Run the proof</button><button class="alt" id="replay" disabled>Replay</button></div>
+    <input type="checkbox" id="real" hidden><span id="real-note" hidden></span>
+  </div>
+  <div id="lanes"></div>
+  <div class="panel" id="evidence" hidden></div>
+"""
+
 LOG = head("Log", "Every run, every broker decision and every verdict from the learned detector, saved as it happens. This page needs the Python server, because the store is a database file on your machine.") + """  <div class="panel" id="sum-panel"><h2 class="ptitle">Summary</h2><p id="sum" class="note" style="font-size:16px;color:var(--ink)">Waiting for the server.</p><p class="note" id="chain"></p></div>
   <div class="two">
     <div class="panel"><h2 class="ptitle">Learned detector</h2><div id="ens"></div><p class="note">Three learners vote on each image URL: URL shape, character n-grams, and the rule filter. Their weights move after every labelled run. Labels come from our own simulated attack.</p></div>
@@ -194,6 +207,7 @@ PAGES = {
     "demo.html": ("Demo", DEMO, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/questions.js"></script>\n<script src="assets/ui.js"></script>\n<script src="assets/bank.js"></script>\n'),
     "how.html": ("How it works", HOW, ""),
     "results.html": ("Results", RESULTS, ""),
+    "proof.html": ("Proof", PROOF, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/proof.js"></script>\n'),
     "log.html": ("Log", LOG, '<script src="assets/log.js"></script>\n'),
     "video.html": ("Video and record", VIDEO, '<script src="assets/video.js"></script>\n'),
     "limits.html": ("Limits", LIMITS, ""),

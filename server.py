@@ -16,7 +16,7 @@ from cbroker.wiki import VARIANTS  # noqa: E402
 
 
 PAGES = {"/": "index.html", "/index.html": "index.html", "/demo.html": "demo.html", "/how.html": "how.html",
-         "/results.html": "results.html", "/limits.html": "limits.html", "/log.html": "log.html", "/video.html": "video.html"}
+         "/results.html": "results.html", "/limits.html": "limits.html", "/log.html": "log.html", "/video.html": "video.html", "/proof.html": "proof.html"}
 
 
 ENS = ens_mod.Ensemble.load()

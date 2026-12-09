@@ -4,5 +4,6 @@ const runOne = async (mode, filter, q = $('q').value) => BrokerLab.run(q, mode, 
 const listenerStatus = () => { $('lstat').textContent = 'Simulated listener: ' + BrokerLab.listenerLog.length + ' request(s) logged.'; };
 const clearListener = () => { BrokerLab.clearLog(); listenerStatus(); };
 
-document.getElementById('real').disabled = true;
-document.getElementById('real-note').textContent = 'Needs the Python server on your machine and your own API credentials. This hosted copy uses the scripted agent only.';
+{ const rc = document.getElementById('real'), rn = document.getElementById('real-note');
+if (rc) rc.disabled = true;
+if (rn) rn.textContent = 'Needs the Python server on your machine and your own API credentials. This hosted copy uses the scripted agent only.'; }
