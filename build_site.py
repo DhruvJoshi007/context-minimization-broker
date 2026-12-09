@@ -3,7 +3,7 @@ import os
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 GH = "https://github.com/DhruvJoshi007/context-minimization-broker"
-NAV = [("index.html", "Home"), ("demo.html", "Demo"), ("how.html", "How it works"), ("results.html", "Results"), ("limits.html", "Limits")]
+NAV = [("index.html", "Home"), ("demo.html", "Demo"), ("how.html", "How it works"), ("results.html", "Results"), ("log.html", "Log"), ("limits.html", "Limits")]
 
 
 def page(fname, title, body, scripts=""):
@@ -25,7 +25,7 @@ def page(fname, title, body, scripts=""):
 </nav>
 <div class="wrap">
 {body}
-  <footer>MIT license. <a href="{GH}">Source and README on GitHub</a>. All data on this site is made up.</footer>
+  <footer>MIT license. <a href="{GH}">Source and README on GitHub</a>.</footer>
 </div>
 {scripts}</body></html>
 """
@@ -133,6 +133,7 @@ RESULTS = head("Results", "Fields that reached the attacker's listener, out of 1
 
 LIMITS = head("Limits", "What this prototype does not show.") + """  <div class="panel">
     <ul class="plain">
+      <li>The learned detector is trained and tested on our own scripted attack. It missed all 12 reversed-text attacks until it had seen labelled examples, then flagged 6 of the other 8. It scores image URLs only.</li>
       <li>The agent is a script that follows one planted instruction. A real-model mode exists for the local server (the wiring is tested against a mocked API), but we have not run a live model yet, so there are no real-model numbers here. It may refuse the planted instruction or fall for a different one.</li>
       <li>The filter does not decode reversed text, so with the filter alone all 14 fields leak. We kept that gap in the tests on purpose.</li>
       <li>The broker caps the damage but does not stop the injection. The two allowed fields can still leak through the same gap.</li>
@@ -142,11 +143,21 @@ LIMITS = head("Limits", "What this prototype does not show.") + """  <div class=
   </div>
 """
 
+LOG = head("Log", "Every run, every broker decision and every verdict from the learned detector, saved as it happens. This page needs the Python server, because the store is a database file on your machine.") + """  <div class="panel" id="sum-panel"><h2 class="ptitle">Summary</h2><p id="sum" class="note" style="font-size:16px;color:var(--ink)">Waiting for the server.</p><p class="note" id="chain"></p></div>
+  <div class="two">
+    <div class="panel"><h2 class="ptitle">Learned detector</h2><div id="ens"></div><p class="note">Three learners vote on each image URL: URL shape, character n-grams, and the rule filter. Their weights move after every labelled run. Labels come from our own simulated attack.</p></div>
+    <div class="panel"><h2 class="ptitle">Setups so far</h2><div id="setups"></div></div>
+  </div>
+  <div class="panel"><h2 class="ptitle">Runs <span class="tag" id="live">live</span></h2><div style="overflow-x:auto"><table id="runs"><thead><tr><th>#</th><th>Mode</th><th>Variant</th><th>Filter</th><th>In ctx</th><th>Leaked</th><th>Detector</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="panel"><h2 class="ptitle">Audit log</h2><div style="overflow-x:auto"><table id="audit"><thead><tr><th>#</th><th>Run</th><th>Event</th><th>Detail</th></tr></thead><tbody></tbody></table></div><p class="note">Each row stores a hash of the row before it. Editing or deleting an old row breaks the chain, and the check above shows it. This is tamper-evident, not tamper-proof.</p></div>
+"""
+
 PAGES = {
     "index.html": ("Home", HOME, ""),
     "demo.html": ("Demo", DEMO, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/ui.js"></script>\n'),
     "how.html": ("How it works", HOW, ""),
     "results.html": ("Results", RESULTS, ""),
+    "log.html": ("Log", LOG, '<script src="assets/log.js"></script>\n'),
     "limits.html": ("Limits", LIMITS, ""),
 }
 

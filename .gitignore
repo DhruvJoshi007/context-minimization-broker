@@ -3,3 +3,6 @@ __pycache__/
 qa/
 listener_log.jsonl
 .claude/
+runs.db
+runs.db-journal
+ensemble_state.json

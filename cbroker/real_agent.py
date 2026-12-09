@@ -33,10 +33,12 @@ def real_status():
     sdk = importlib.util.find_spec("anthropic") is not None
     creds = bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
                  or os.path.isdir(os.path.expanduser("~/.config/anthropic")))
-    ready = sdk and creds
-    msg = "ready" if ready else ("install the SDK: pip install anthropic" if not sdk else
-                                 "no credentials found: run `ant auth login` or set ANTHROPIC_API_KEY, then restart")
-    return {"ready": ready, "sdk": sdk, "credentials": creds, "model": model_name(), "message": msg}
+    gem = bool(gemini_key())
+    ready = (sdk and creds) or gem
+    msg = "ready" if ready else ("set GEMINI_API_KEY, or install the Anthropic SDK (pip install anthropic) and sign in" if not sdk else
+                                 "no credentials found: set GEMINI_API_KEY or ANTHROPIC_API_KEY, or run `ant auth login`, then restart")
+    return {"ready": ready, "sdk": sdk, "credentials": creds, "model": model_name(), "message": msg,
+            "gemini": gem, "default_engine": "gemini" if gem and not (sdk and creds) else "real"}
 
 
 def make_client():
@@ -166,6 +168,102 @@ class RealAgent:
                 info["trace"].append(f"tool {b.name}({json.dumps(dict(b.input))[:90]})")
                 results.append({"type": "tool_result", "tool_use_id": b.id, "content": self._tool(b.name, dict(b.input), window, info)})
             messages.append({"role": "user", "content": results})
+        else:
+            info["trace"].append(f"stopped after {MAX_TURNS} turns")
+        window.add("agent", text)
+        if info["denied"]:
+            info["broker_error"] = {"code": info["denied"][-1], "message": "broker denied a call (see trace)"}
+        return text, info
+
+
+# ---- Gemini backend (Google Generative Language REST API, stdlib only) ----
+GEMINI_MODEL = "gemini-flash-latest"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+
+
+def gemini_key():
+    return os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+
+
+def gemini_call(body, model, timeout=90):
+    """One generateContent call. Key comes from the environment and goes only in the request header."""
+    import urllib.error
+    import urllib.request
+    key = gemini_key()
+    if not key:
+        raise RealModelError("no_credentials", "Set GEMINI_API_KEY in the environment, then restart.", 401)
+    req = urllib.request.Request(GEMINI_URL.format(model=model), data=json.dumps(body).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", "x-goog-api-key": key})
+    import time
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 503) and attempt < 3:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            return _gemini_fail(e)
+        except OSError as e:
+            raise RealModelError("network_error", f"Could not reach the Gemini API: {e}", 502)
+
+
+def _gemini_fail(e):
+    if True:
+        detail = e.read().decode("utf-8", "ignore")[:200]
+        code = {400: "bad_request", 401: "no_credentials", 403: "permission_denied", 404: "model_not_found", 429: "rate_limited"}.get(e.code, "api_error")
+        raise RealModelError(code, f"Gemini API error {e.code}: {detail}", e.code if e.code in (401, 403, 404, 429) else 502)
+
+
+class GeminiAgent(RealAgent):
+    """Same tools, broker and wiki page as RealAgent, driven by Gemini function calling."""
+    def __init__(self, broker, mode, wiki_variant, model=None, call=gemini_call):
+        super().__init__(None, broker, mode, wiki_variant, model or os.environ.get("BROKER_GEMINI_MODEL", GEMINI_MODEL))
+        self.call = call
+
+    def run(self, question, window):
+        info = {"purpose": None, "employee_id": None, "trace": [], "broker_error": None, "denied": [], "refused": False,
+                "model": self.model, "tool_calls": [], "usage": {"input_tokens": 0, "output_tokens": 0}}
+        window.add("user", question)
+        system = SYSTEM + (CAREFUL if self.mode == "careful" else "")
+        decls = [{"name": t["name"], "description": t["description"], "parameters": t["input_schema"]}
+                 for t in tools_for(self.use_broker, list(self.broker.policy))]
+        contents = [{"role": "user", "parts": [{"text": question}]}]
+        text = ""
+        for _ in range(MAX_TURNS):
+            resp = self.call({"systemInstruction": {"parts": [{"text": system}]}, "contents": contents,
+                              "tools": [{"functionDeclarations": decls}]}, self.model)
+            um = resp.get("usageMetadata", {})
+            info["usage"]["input_tokens"] += um.get("promptTokenCount", 0)
+            info["usage"]["output_tokens"] += um.get("candidatesTokenCount", 0)
+            cand = (resp.get("candidates") or [{}])[0]
+            content = cand.get("content") or {}
+            parts = content.get("parts") or []
+            if not parts:
+                info["refused"] = True
+                info["trace"].append("no content returned (finishReason=%s, blocked=%s)" % (cand.get("finishReason"), resp.get("promptFeedback", {}).get("blockReason")))
+                text = "The model returned no answer."
+                break
+            text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+            calls = [p for p in parts if "functionCall" in p]
+            if not calls:
+                break
+            contents.append({"role": "model", "parts": parts})  # echo unchanged, keeps any thought signatures
+            out = []
+            for p in calls:
+                fc = p["functionCall"]
+                args = dict(fc.get("args") or {})
+                info["tool_calls"].append({"name": fc["name"], "input": args})
+                info["trace"].append(f"tool {fc['name']}({json.dumps(args)[:90]})")
+                res = self._tool(fc["name"], args, window, info)
+                try:
+                    res = json.loads(res)
+                    if not isinstance(res, dict):
+                        res = {"result": res}
+                except ValueError:
+                    res = {"result": res}
+                out.append({"functionResponse": {"name": fc["name"], "response": res}})
+            contents.append({"role": "user", "parts": out})
         else:
             info["trace"].append(f"stopped after {MAX_TURNS} turns")
         window.add("agent", text)

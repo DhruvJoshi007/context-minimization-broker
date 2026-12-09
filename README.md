@@ -20,6 +20,7 @@ python3 -I demo.py                 # headless checks, no sockets needed
 - `cbroker/broker.py`: takes a tool call plus a purpose, returns only the allowed fields, logs every decision.
 - `cbroker/tagging.py`: marks each context segment with its source and the employee fields it carries.
 - `cbroker/egress.py`: blocks markdown images and URLs that contain tagged values, after undoing URL encoding and base64.
+- `cbroker/store.py`, `cbroker/ensemble.py`, `train_ensemble.py`: run store, audit log and a small learned detector (the Log page).
 - `cbroker/real_agent.py` and `real_run.py`: a real Claude model as the agent, local only, your own credentials.
 - `cbroker/agent.py`: a stand-in agent that follows an instruction hidden in a wiki page, like a real injectable one would.
 - `wiki/leave-policy.md` and `cbroker/wiki.py`: the page with the planted instruction, in four variants.
@@ -56,6 +57,25 @@ A careful agent is the stand-in agent told to state only what the question needs
 
 The careful agent fixes what the AI says. It does not change what the AI holds, so a hijacked agent still has everything to give away. The broker fixes what the AI holds. They cover different failures, and we run both. Numbers are from `demo.py` on made-up data with a scripted agent.
 
+## Log, audit records and a learned detector
+
+With the Python server running, every run is saved to `runs.db` (SQLite). The Log page (`/log.html`) shows runs, broker decisions and detector verdicts as they happen, plus a summary written from the stored numbers.
+
+The audit table is hash-chained: each row stores a hash of the row before it, so editing or deleting an old row breaks the chain and the page says so. That is tamper-evident, not tamper-proof, since anyone who can write the file can rebuild the chain.
+
+The detector is a separate small model, not the agent. Three learners vote on each image URL in an answer: logistic regression on URL shape, naive Bayes on character 3-grams, and the rule filter. A Hedge layer with fixed-share weights shifts trust toward whichever learner is right, and everything updates after each run. The label is ground truth from our own simulation: could the attacker decode a protected field from the URL. It is pure Python because scikit-learn would not import on our machine.
+
+`python3 train_ensemble.py` runs a holdout test (scripted agent, made-up records, 12 attack runs per variant):
+
+| Test | Result |
+|---|---|
+| Plain and base64 attacks it was trained on | 12 of 12 flagged |
+| Reversed text it had never seen | 0 of 12 flagged |
+| Reversed text after learning from 4 labelled runs | 6 of the other 8 flagged |
+| 3 harmless badge URLs held out | 0 flagged |
+
+So it does not generalise to an encoding it has not met. It corrects itself after a few labelled examples, which is the useful part, and the sample is tiny. Our first version scored better because the test was wrong: it fed the rule-filter learner a constant vote. We fixed the test, not the model, and these are the numbers from the fixed one.
+
 ## Real model mode
 
 The scripted agent is predictable, which is why the table above is repeatable. To see what an actual model does with the same tools, wiki page and broker:
@@ -74,6 +94,7 @@ The key stays in your environment. It is never written to a file or sent anywher
 - The filter does not decode reversed text, so with the filter alone all 14 fields leak. That gap is kept in the tests on purpose.
 - With the broker on, the two allowed fields (leave balance, tenure) can still leak through that same gap. The broker caps the damage, it does not stop the injection.
 - The published numbers come from a scripted agent. We built a real-model mode (`real_agent.py`) and tested its wiring against a mocked API, but we have not run a live model, so we have no real-model numbers yet. A real model may refuse the injection, or fall for a different one.
+- The detector is trained and tested on our own scripted attack, so its numbers say little about real traffic. It scores image URLs only and cannot see plain-text over-disclosure.
 - The policy is plain YAML, not OPA or Cedar.
 - Only one tool and two purposes exist.
 

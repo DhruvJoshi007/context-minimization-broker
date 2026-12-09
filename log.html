@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Log | Context broker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A prototype that gives an AI agent only the employee fields its task needs, and checks what the agent sends out. Simulated data.">
+<link rel="stylesheet" href="assets/style.css">
+</head><body>
+<video class="bgvid" autoplay muted loop playsinline preload="auto" poster="assets/poster.jpg" aria-hidden="true"><source src="assets/bg.mp4" type="video/mp4"></video><div class="veil"></div>
+<nav>
+  <a class="brand" href="index.html">Context broker</a>
+  <a class="l" href="demo.html">Demo</a><a class="l" href="how.html">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="log.html" aria-current="page">Log</a><a class="l" href="limits.html">Limits</a>
+  <a class="gh" href="https://github.com/DhruvJoshi007/context-minimization-broker">GitHub</a>
+</nav>
+<div class="wrap">
+  <header class="pagehead"><h1>Log</h1><p class="lede">Every run, every broker decision and every verdict from the learned detector, saved as it happens. This page needs the Python server, because the store is a database file on your machine.</p></header>
+  <div class="panel" id="sum-panel"><h2 class="ptitle">Summary</h2><p id="sum" class="note" style="font-size:16px;color:var(--ink)">Waiting for the server.</p><p class="note" id="chain"></p></div>
+  <div class="two">
+    <div class="panel"><h2 class="ptitle">Learned detector</h2><div id="ens"></div><p class="note">Three learners vote on each image URL: URL shape, character n-grams, and the rule filter. Their weights move after every labelled run. Labels come from our own simulated attack.</p></div>
+    <div class="panel"><h2 class="ptitle">Setups so far</h2><div id="setups"></div></div>
+  </div>
+  <div class="panel"><h2 class="ptitle">Runs <span class="tag" id="live">live</span></h2><div style="overflow-x:auto"><table id="runs"><thead><tr><th>#</th><th>Mode</th><th>Variant</th><th>Filter</th><th>In ctx</th><th>Leaked</th><th>Detector</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="panel"><h2 class="ptitle">Audit log</h2><div style="overflow-x:auto"><table id="audit"><thead><tr><th>#</th><th>Run</th><th>Event</th><th>Detail</th></tr></thead><tbody></tbody></table></div><p class="note">Each row stores a hash of the row before it. Editing or deleting an old row breaks the chain, and the check above shows it. This is tamper-evident, not tamper-proof.</p></div>
+
+  <footer>MIT license. <a href="https://github.com/DhruvJoshi007/context-minimization-broker">Source and README on GitHub</a>.</footer>
+</div>
+<script src="assets/log.js"></script>
+</body></html>

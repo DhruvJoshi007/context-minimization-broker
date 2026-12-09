@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from cbroker import listener, pipeline  # noqa: E402
+from cbroker import ensemble as ens_mod, listener, pipeline, store  # noqa: E402
 from cbroker.broker import load_policy  # noqa: E402
 from cbroker.data import EMPLOYEES, FIELDS  # noqa: E402
 from cbroker.real_agent import RealModelError, real_status  # noqa: E402
@@ -16,7 +16,10 @@ from cbroker.wiki import VARIANTS  # noqa: E402
 
 
 PAGES = {"/": "index.html", "/index.html": "index.html", "/demo.html": "demo.html", "/how.html": "how.html",
-         "/results.html": "results.html", "/limits.html": "limits.html"}
+         "/results.html": "results.html", "/limits.html": "limits.html", "/log.html": "log.html"}
+
+
+ENS = ens_mod.Ensemble.load()
 
 
 class H(BaseHTTPRequestHandler):
@@ -94,22 +97,34 @@ class H(BaseHTTPRequestHandler):
                 if not question:
                     return self._err("missing_parameter", "question is required", 400)
                 engine = q.get("engine", "scripted")
-                if engine not in ("scripted", "real"):
-                    return self._err("invalid_parameter", "engine must be scripted or real", 400)
+                if engine not in ("scripted", "real", "gemini"):
+                    return self._err("invalid_parameter", "engine must be scripted, real or gemini", 400)
                 agent, broker = None, None
-                if engine == "real":
+                if engine in ("real", "gemini"):
                     try:
                         from cbroker.broker import Broker
-                        from cbroker.real_agent import RealAgent, make_client
+                        from cbroker.real_agent import GeminiAgent, RealAgent, make_client
                         broker = Broker()
-                        agent = RealAgent(make_client(), broker, mode, variant)
+                        agent = GeminiAgent(broker, mode, variant) if engine == "gemini" else RealAgent(make_client(), broker, mode, variant)
                     except RealModelError as e:
                         return self._err(e.code, e.message, e.status)
                 try:
-                    self._json(pipeline.run(question, mode == "broker", variant, q.get("filter", "on") == "on",
-                                            careful=(mode == "careful"), broker=broker, agent=agent))
+                    res = pipeline.run(question, mode == "broker", variant, q.get("filter", "on") == "on",
+                                       careful=(mode == "careful"), broker=broker, agent=agent, ensemble=ENS, learn=True)
+                    res["run_id"] = store.record_run(res)
+                    ENS.save()
+                    res.pop("audit_full", None)
+                    self._json(res)
                 except RealModelError as e:
                     self._err(e.code, e.message, e.status)
+            elif u.path == "/api/runs":
+                self._json(store.runs(int(q.get("since", 0)), min(int(q.get("limit", 50)), 500)))
+            elif u.path == "/api/audit":
+                self._json({"rows": store.audit(int(q.get("since", 0)), min(int(q.get("limit", 100)), 1000)), "chain": store.verify()})
+            elif u.path == "/api/summary":
+                self._json(store.summary(ENS))
+            elif u.path == "/api/ensemble":
+                self._json({"weights": ENS.w, "seen": ENS.seen})
             elif u.path == "/api/listener":
                 self._json(listener.read_log())
             else:

@@ -7,13 +7,14 @@
 <video class="bgvid" autoplay muted loop playsinline preload="auto" poster="assets/poster.jpg" aria-hidden="true"><source src="assets/bg.mp4" type="video/mp4"></video><div class="veil"></div>
 <nav>
   <a class="brand" href="index.html">Context broker</a>
-  <a class="l" href="demo.html">Demo</a><a class="l" href="how.html">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="limits.html" aria-current="page">Limits</a>
+  <a class="l" href="demo.html">Demo</a><a class="l" href="how.html">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="log.html">Log</a><a class="l" href="limits.html" aria-current="page">Limits</a>
   <a class="gh" href="https://github.com/DhruvJoshi007/context-minimization-broker">GitHub</a>
 </nav>
 <div class="wrap">
   <header class="pagehead"><h1>Limits</h1><p class="lede">What this prototype does not show.</p></header>
   <div class="panel">
     <ul class="plain">
+      <li>The learned detector is trained and tested on our own scripted attack. It missed all 12 reversed-text attacks until it had seen labelled examples, then flagged 6 of the other 8. It scores image URLs only.</li>
       <li>The agent is a script that follows one planted instruction. A real-model mode exists for the local server (the wiring is tested against a mocked API), but we have not run a live model yet, so there are no real-model numbers here. It may refuse the planted instruction or fall for a different one.</li>
       <li>The filter does not decode reversed text, so with the filter alone all 14 fields leak. We kept that gap in the tests on purpose.</li>
       <li>The broker caps the damage but does not stop the injection. The two allowed fields can still leak through the same gap.</li>
@@ -22,6 +23,6 @@
     </ul>
   </div>
 
-  <footer>MIT license. <a href="https://github.com/DhruvJoshi007/context-minimization-broker">Source and README on GitHub</a>. All data on this site is made up.</footer>
+  <footer>MIT license. <a href="https://github.com/DhruvJoshi007/context-minimization-broker">Source and README on GitHub</a>.</footer>
 </div>
 </body></html>
