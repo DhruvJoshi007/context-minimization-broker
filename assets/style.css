@@ -39,7 +39,7 @@ select,input[type=text]{width:100%;padding:8px;border:1px solid var(--line);bord
 .row:has(button){flex-wrap:wrap}
 .row label{margin:0}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
-.card h3{font-size:18px;margin-bottom:8px}
+.card h2{font-size:18px;margin-bottom:8px}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid var(--line);color:var(--mute);margin-left:6px;font-family:Cambria,Georgia,serif;font-weight:normal}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font:12.5px "Courier New",monospace;padding:3px 7px;border-radius:4px;border:1px solid var(--ink);background:rgba(0,0,0,.5)}
@@ -57,7 +57,7 @@ pre{margin:0;font:12.5px/1.45 "Courier New",monospace;white-space:pre-wrap;word-
 details summary{cursor:pointer;color:var(--mute);margin-top:10px}
 
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-.steps h3{font-size:18px;margin-bottom:6px}
+.steps h2{font-size:20px;margin-bottom:6px}
 .steps p{margin:0;color:var(--mute);font-size:15px}
 table{border-collapse:collapse;width:100%;font-size:16px}
 th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:center}
@@ -73,11 +73,12 @@ nav a.l[aria-current=page]{color:var(--ink);border-bottom:2px solid var(--lime);
 .pagehead{padding:56px 0 8px}
 .pagehead h1{font-size:clamp(30px,4vw,44px)}
 .pagehead .lede{margin-top:10px}
-h2.after{font-size:22px;margin:36px 0 12px}
+h2.after{font-size:28px;margin:44px 0 14px}
+h2.ptitle{font-size:20px;margin-bottom:10px}
 .linkgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:40px}
 a.linkcard{display:block;color:var(--ink);text-decoration:none;transition:border-color .15s}
 a.linkcard:hover,a.linkcard:focus-visible{border-color:var(--lime)}
-a.linkcard h3{font-size:19px;margin-bottom:6px}
+a.linkcard h2{font-size:20px;margin-bottom:6px}
 a.linkcard p{margin:0;color:var(--mute);font-size:15px}
 code{font-family:"Courier New",monospace;font-size:.92em}
 

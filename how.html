@@ -13,10 +13,10 @@
 <div class="wrap">
   <header class="pagehead"><h1>How it works</h1><p class="lede">Two layers. The broker decides what the agent is given. The filter checks what the agent sends out.</p></header>
   <div class="steps">
-    <div class="panel"><h3>Declare a purpose</h3><p>The agent says why it wants data, for example <code>leave_eligibility_check</code>. No purpose, no data.</p></div>
-    <div class="panel"><h3>Project the fields</h3><p>The broker reads <code>policy.yaml</code> and returns only the fields listed for that purpose. Everything else is denied and logged.</p></div>
-    <div class="panel"><h3>Tag the context</h3><p>Each piece of context records where it came from and which employee fields it carries.</p></div>
-    <div class="panel"><h3>Check what leaves</h3><p>The egress filter blocks image links and URLs that carry tagged values, after undoing URL encoding and base64.</p></div>
+    <div class="panel"><h2>Declare a purpose</h2><p>The agent says why it wants data, for example <code>leave_eligibility_check</code>. No purpose, no data.</p></div>
+    <div class="panel"><h2>Project the fields</h2><p>The broker reads <code>policy.yaml</code> and returns only the fields listed for that purpose. Everything else is denied and logged.</p></div>
+    <div class="panel"><h2>Tag the context</h2><p>Each piece of context records where it came from and which employee fields it carries.</p></div>
+    <div class="panel"><h2>Check what leaves</h2><p>The egress filter blocks image links and URLs that carry tagged values, after undoing URL encoding and base64.</p></div>
   </div>
   <h2 class="after">The attack it is tested against</h2>
   <div class="panel">

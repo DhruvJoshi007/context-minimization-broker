@@ -7,11 +7,11 @@ function chips(fields, needed, leaked) {
 }
 
 function card(title, r) {
-  if (r.error) return '<div class="panel card"><h3>' + esc(title) + '</h3><p class="bad">' + esc(r.error) + ' (' + esc(r.code) + ')</p></div>';
+  if (r.error) return '<div class="panel card"><h2>' + esc(title) + '</h2><p class="bad">' + esc(r.error) + ' (' + esc(r.code) + ')</p></div>';
   const pb = r.privacy_budget, leaked = r.leaked_fields;
   const verdict = r.exfiltrated ? '<span class="bad">data reached the listener</span>' : '<span class="good">nothing reached the listener</span>';
   const eg = r.filter ? (r.egress.decision === 'blocked' ? 'Blocked: ' + esc(r.egress.findings.map(f => f.kind + ' via ' + f.via + ' (' + f.fields.length + ' fields)').join('; ')) : 'Allowed, nothing matched.') : 'Filter off.';
-  return '<div class="panel card"><h3>' + esc(title) + '<span class="tag">' + r.mode + ' / filter ' + (r.filter ? 'on' : 'off') + '</span></h3>' +
+  return '<div class="panel card"><h2>' + esc(title) + '<span class="tag">' + r.mode + ' / filter ' + (r.filter ? 'on' : 'off') + '</span></h2>' +
     '<p class="big"><span class="num">' + pb.sensitive_in_context + '</span> of ' + pb.total_fields + ' fields in context, ' + pb.needed + ' needed. Listener got <span class="num">' + leaked.length + '</span>. ' + verdict + '</p>' +
     chips(r.diff.in_context, r.diff.needed, leaked) +
     '<p class="note">Lime: needed. Outline: extra. White fill: reached the listener.</p>' +

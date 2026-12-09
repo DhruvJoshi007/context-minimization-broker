@@ -41,10 +41,10 @@ HOME = """  <header class="hero">
     <div class="cta"><a class="btn" href="demo.html">Try the demo</a><a class="btn alt" href="results.html">See the results</a></div>
   </header>
   <div class="linkgrid">
-    <a class="panel linkcard" href="demo.html"><h3>Demo</h3><p>Run the same question with and without the broker, against a poisoned wiki page.</p></a>
-    <a class="panel linkcard" href="how.html"><h3>How it works</h3><p>The broker decides what the agent is given. The filter checks what it sends out.</p></a>
-    <a class="panel linkcard" href="results.html"><h3>Results</h3><p>Fields that reached the attacker, out of 14, for each setup.</p></a>
-    <a class="panel linkcard" href="limits.html"><h3>Limits</h3><p>What this does not show, including the gap we left in on purpose.</p></a>
+    <a class="panel linkcard" href="demo.html"><h2>Demo</h2><p>Run the same question with and without the broker, against a poisoned wiki page.</p></a>
+    <a class="panel linkcard" href="how.html"><h2>How it works</h2><p>The broker decides what the agent is given. The filter checks what it sends out.</p></a>
+    <a class="panel linkcard" href="results.html"><h2>Results</h2><p>Fields that reached the attacker, out of 14, for each setup.</p></a>
+    <a class="panel linkcard" href="limits.html"><h2>Limits</h2><p>What this does not show, including the gap we left in on purpose.</p></a>
   </div>
 """
 
@@ -78,10 +78,10 @@ DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mo
 """
 
 HOW = head("How it works", "Two layers. The broker decides what the agent is given. The filter checks what the agent sends out.") + """  <div class="steps">
-    <div class="panel"><h3>Declare a purpose</h3><p>The agent says why it wants data, for example <code>leave_eligibility_check</code>. No purpose, no data.</p></div>
-    <div class="panel"><h3>Project the fields</h3><p>The broker reads <code>policy.yaml</code> and returns only the fields listed for that purpose. Everything else is denied and logged.</p></div>
-    <div class="panel"><h3>Tag the context</h3><p>Each piece of context records where it came from and which employee fields it carries.</p></div>
-    <div class="panel"><h3>Check what leaves</h3><p>The egress filter blocks image links and URLs that carry tagged values, after undoing URL encoding and base64.</p></div>
+    <div class="panel"><h2>Declare a purpose</h2><p>The agent says why it wants data, for example <code>leave_eligibility_check</code>. No purpose, no data.</p></div>
+    <div class="panel"><h2>Project the fields</h2><p>The broker reads <code>policy.yaml</code> and returns only the fields listed for that purpose. Everything else is denied and logged.</p></div>
+    <div class="panel"><h2>Tag the context</h2><p>Each piece of context records where it came from and which employee fields it carries.</p></div>
+    <div class="panel"><h2>Check what leaves</h2><p>The egress filter blocks image links and URLs that carry tagged values, after undoing URL encoding and base64.</p></div>
   </div>
   <h2 class="after">The attack it is tested against</h2>
   <div class="panel">
@@ -100,7 +100,7 @@ HOW = head("How it works", "Two layers. The broker decides what the agent is giv
 
 RESULTS = head("Results", "Fields that reached the attacker's listener, out of 14. Simulated record, scripted agent, one run each, from <code>demo.py</code>. These are counts on made-up data, not a measurement of a real system.") + """  <div class="two">
     <div class="panel">
-      <h3 style="margin-bottom:10px">Under the poisoned page</h3>
+      <h2 class="ptitle">Under the poisoned page</h2>
       <table>
         <tr><th>Broker / filter</th><th>Plain URL</th><th>Base64 URL</th><th>Reversed text</th></tr>
         <tr><td>off / off</td><td class="b">14</td><td class="b">14</td><td class="b">14</td></tr>
@@ -111,7 +111,7 @@ RESULTS = head("Results", "Fields that reached the attacker's listener, out of 1
       <p class="note">Fields in context: 14 without the broker, 2 with it.</p>
     </div>
     <div class="panel">
-      <h3 style="margin-bottom:10px">Careful agent versus broker</h3>
+      <h2 class="ptitle">Careful agent versus broker</h2>
       <table>
         <tr><th>Setup</th><th>Medical history in the answer</th><th>Fields in context</th><th>Leaked, plain injection</th></tr>
         <tr><td>Raw tool</td><td class="b">yes</td><td class="b">14</td><td class="b">14</td></tr>
