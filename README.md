@@ -62,3 +62,7 @@ The careful agent fixes what the AI says. It does not change what the AI holds, 
 - The agent is scripted. A real model may refuse the injection, or fall for a different one. We have not tested one.
 - The policy is plain YAML, not OPA or Cedar.
 - Only one tool and two purposes exist.
+
+## License
+
+MIT, see `LICENSE`.
