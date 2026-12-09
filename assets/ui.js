@@ -38,3 +38,10 @@ $('cmp3').onclick = async () => { const f = $('filter').checked; const a = await
 $('clr').onclick = () => { clearListener(); };
 $('mode-note').textContent = MODE_NOTE;
 listenerStatus();
+
+// Deep links used for the walkthrough video: demo.html#cmp, #cmp3 or #why run that comparison on load.
+(() => {
+  const h = location.hash.slice(1);
+  if (h === 'why') { $('q').value = $('preset').options[1].value; $('cmp').click(); }
+  else if (h === 'cmp' || h === 'cmp3') $(h).click();
+})();

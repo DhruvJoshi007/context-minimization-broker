@@ -16,7 +16,7 @@ from cbroker.wiki import VARIANTS  # noqa: E402
 
 
 PAGES = {"/": "index.html", "/index.html": "index.html", "/demo.html": "demo.html", "/how.html": "how.html",
-         "/results.html": "results.html", "/limits.html": "limits.html", "/log.html": "log.html"}
+         "/results.html": "results.html", "/limits.html": "limits.html", "/log.html": "log.html", "/video.html": "video.html"}
 
 
 ENS = ens_mod.Ensemble.load()
@@ -35,7 +35,8 @@ class H(BaseHTTPRequestHandler):
         self._json({"error": error, "code": code}, status)
 
     def _asset(self, name):
-        types = {".mp4": "video/mp4", ".jpg": "image/jpeg", ".css": "text/css", ".js": "text/javascript"}
+        types = {".mp4": "video/mp4", ".webm": "video/webm", ".vtt": "text/vtt", ".json": "application/json",
+                 ".jpg": "image/jpeg", ".css": "text/css", ".js": "text/javascript"}
         path = os.path.join(ROOT, "assets", name)
         ext = os.path.splitext(name)[1]
         if ext not in types or not os.path.isfile(path):

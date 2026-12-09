@@ -99,3 +99,5 @@ nav{view-transition-name:nav}
 .bgvid{view-transition-name:bg}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.player{width:100%;display:block;border-radius:8px;background:#000;border:1px solid var(--line,#333)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--ink)}

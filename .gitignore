@@ -6,3 +6,5 @@ listener_log.jsonl
 runs.db
 runs.db-journal
 ensemble_state.json
+video/walkthrough.webm
+video/walkthrough_fixed.webm

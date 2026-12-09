@@ -89,6 +89,10 @@ python3 server.py         # then tick "Real model as the agent" on the demo page
 
 The key stays in your environment. It is never written to a file or sent anywhere except the API, and the hosted GitHub Pages demo cannot use it. Runs cost money, and the same model can answer differently each time, so treat one run as one sample.
 
+## Video and record
+
+`video.html` has a short written record of the idea and a 1 minute 44 second walkthrough of the demo (captions on the video, no voice-over). The video is made from screenshots of the local site: `video/render.html` plays them with captions on a canvas and records it, `video/dev_server.py` receives the recording, `video/fix_webm.py` adds a duration so players can seek, and `video/gen_vtt.py` writes the caption file from the same scene list. The data in it is simulated.
+
 ## Limits
 
 - The filter does not decode reversed text, so with the filter alone all 14 fields leak. That gap is kept in the tests on purpose.

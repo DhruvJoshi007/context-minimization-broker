@@ -3,7 +3,7 @@ import os
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 GH = "https://github.com/DhruvJoshi007/context-minimization-broker"
-NAV = [("index.html", "Home"), ("demo.html", "Demo"), ("how.html", "How it works"), ("results.html", "Results"), ("log.html", "Log"), ("limits.html", "Limits")]
+NAV = [("index.html", "Home"), ("demo.html", "Demo"), ("how.html", "How it works"), ("results.html", "Results"), ("log.html", "Log"), ("video.html", "Video"), ("limits.html", "Limits")]
 
 
 def page(fname, title, body, scripts=""):
@@ -152,12 +152,36 @@ LOG = head("Log", "Every run, every broker decision and every verdict from the l
   <div class="panel"><h2 class="ptitle">Audit log</h2><div style="overflow-x:auto"><table id="audit"><thead><tr><th>#</th><th>Run</th><th>Event</th><th>Detail</th></tr></thead><tbody></tbody></table></div><p class="note">Each row stores a hash of the row before it. Editing or deleting an old row breaks the chain, and the check above shows it. This is tamper-evident, not tamper-proof.</p></div>
 """
 
+VIDEO = head("Video and record", "A written record of the idea, and a walkthrough video of the demo with every page it uses.") + """  <div class="panel" id="record"><h2 class="ptitle">Record</h2>
+    <p>An AI agent that answers HR questions is usually handed the whole employee record, 14 fields in our test data, even when the question needs 2. If a web page it reads carries a hidden instruction, whatever the agent holds can be sent out. All of the data and the agent here are simulated.</p>
+    <p>The broker sits between the agent and the data. The agent has to say why it wants a record. A small YAML policy lists which fields that purpose may see, and only those fields reach the agent. Each piece of text is tagged with where it came from, so a wiki page is never treated like an instruction from the user. A filter then checks what the agent sends back out, including URL-encoded and base64 text.</p>
+    <p>Every run is written to a database, along with the broker's decisions in a hash-chained audit table. Three small learners vote on whether an image URL is smuggling data out, and their weights are corrected after each labelled run.</p>
+    <p>In our simulated runs the raw tool let all 14 fields reach the attacker's listener. With the broker on, at most 2 fields left in any setup we tried. Text written backwards slips past the filter, and we left that gap in on purpose.</p>
+    <p class="note">Numbers come from demo.py and the local Log page, on made-up records and our own scripted attack.</p>
+  </div>
+  <div class="panel" id="video"><h2 class="ptitle">Video</h2>
+    <video class="player" controls preload="metadata" poster="assets/walkthrough_poster.jpg"><source src="assets/walkthrough.webm" type="video/webm"><track kind="captions" src="assets/walkthrough.vtt" srclang="en" label="English"></video>
+    <p class="note">1 minute 44 seconds, captions are on the video, no voice-over. It is a screen walkthrough of this site running on the local server, simulated data throughout. <a href="assets/walkthrough.webm" download>Download the video</a>.</p>
+    <details><summary>What the video shows</summary><ol class="plain" id="tx"></ol></details>
+  </div>
+  <div class="panel"><h2 class="ptitle">Where each part appears</h2>
+    <ul class="plain">
+      <li>0:00 to 0:10, the idea and the simulated-data note.</li>
+      <li>0:10 to 0:55, the Demo page: the same question with and without the broker, then the careful agent.</li>
+      <li>0:55 to 1:10, the Results page.</li>
+      <li>1:10 to 1:30, the Log page: runs, the detector's verdicts and the audit log.</li>
+      <li>1:30 to 1:44, the Limits page.</li>
+    </ul>
+  </div>
+"""
+
 PAGES = {
     "index.html": ("Home", HOME, ""),
     "demo.html": ("Demo", DEMO, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/ui.js"></script>\n'),
     "how.html": ("How it works", HOW, ""),
     "results.html": ("Results", RESULTS, ""),
     "log.html": ("Log", LOG, '<script src="assets/log.js"></script>\n'),
+    "video.html": ("Video and record", VIDEO, '<script src="assets/video.js"></script>\n'),
     "limits.html": ("Limits", LIMITS, ""),
 }
 
