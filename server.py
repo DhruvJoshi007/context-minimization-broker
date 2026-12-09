@@ -26,6 +26,37 @@ class H(BaseHTTPRequestHandler):
     def _err(self, code, error, status):
         self._json({"error": error, "code": code}, status)
 
+    def _asset(self, name):
+        types = {".mp4": "video/mp4", ".jpg": "image/jpeg"}
+        path = os.path.join(ROOT, "assets", name)
+        ext = os.path.splitext(name)[1]
+        if ext not in types or not os.path.isfile(path):
+            return self._err("not_found", "no such asset", 404)
+        size = os.path.getsize(path)
+        start, end, code = 0, size - 1, 200
+        rng = self.headers.get("Range", "")
+        if rng.startswith("bytes="):  # browsers need ranges to loop a video
+            lo, _, hi = rng[6:].partition("-")
+            try:
+                start = int(lo) if lo else size - int(hi)
+                end = int(hi) if (lo and hi) else size - 1
+            except ValueError:
+                return self._err("invalid_parameter", "bad Range header", 416)
+            end = min(end, size - 1)
+            if start < 0 or start > end:
+                return self._err("invalid_parameter", "bad Range header", 416)
+            code = 206
+        self.send_response(code)
+        self.send_header("Content-Type", types[ext])
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        if code == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        with open(path, "rb") as f:
+            f.seek(start)
+            self.wfile.write(f.read(end - start + 1))
+
     def do_GET(self):
         u = urlsplit(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
@@ -38,6 +69,8 @@ class H(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+            elif u.path.startswith("/assets/"):
+                self._asset(os.path.basename(u.path))
             elif u.path == "/api/info":
                 self._json({"fields": FIELDS, "variants": list(VARIANTS), "policy": load_policy(),
                             "employees": {k: v["full_name"] for k, v in EMPLOYEES.items()}})

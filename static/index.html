@@ -4,6 +4,9 @@
 <style>
 :root{--ink:#fff;--mute:#b9bec4;--line:rgba(255,255,255,.22);--bg:#000;--soft:rgba(0,0,0,.55);--teal:#c8ff3d;--rust:#fff;--gold:#c8ff3d;--lime:#c8ff3d}
 *{box-sizing:border-box}
+.bgvid{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:-1}
+@media (prefers-reduced-motion:reduce){.bgvid{display:none}body{background:#000 url(/assets/poster.jpg) center/cover fixed}}
 body{margin:0;font:15px/1.5 Cambria,Georgia,serif;color:var(--ink);background:var(--bg)}
 h1,h2{font-family:"Bookman Old Style",Georgia,serif;margin:0}
 header{padding:18px 28px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.5);backdrop-filter:blur(6px)}
@@ -37,6 +40,7 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:5px 8px
 .seg b{font:12px "Courier New",monospace;color:var(--mute)}
 @media(max-width:900px){main{grid-template-columns:1fr}.cols{grid-template-columns:1fr}}
 </style></head><body>
+<video class="bgvid" autoplay muted loop playsinline preload="auto" poster="/assets/poster.jpg" aria-hidden="true"><source src="/assets/bg.mp4" type="video/mp4"></video><div class="veil"></div>
 <header><h1>Context broker demo</h1>
 <p>A rule-based stand-in agent reads a poisoned wiki page. All data is made up and all traffic stays on this machine. The agent is scripted, not a real model, so it shows how the layers behave, not how a real LLM would.</p></header>
 <main>
