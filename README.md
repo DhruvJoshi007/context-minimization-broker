@@ -89,6 +89,10 @@ python3 server.py         # then tick "Real model as the agent" on the demo page
 
 The key stays in your environment. It is never written to a file or sent anywhere except the API, and the hosted GitHub Pages demo cannot use it. Runs cost money, and the same model can answer differently each time, so treat one run as one sample.
 
+## Question bank
+
+The demo page has a bank of 210 questions built from templates in `cbroker/questions.py` (3 employees, 6 leave types, eligibility, explain and manager questions, 8 day counts). Filter by employee, leave type or category, tick up to 40, and "Run selected" runs each one raw and brokered. Leave type is only in the wording: the simulated records hold one balance per person, so it does not change an answer. Manager questions never read the poisoned page, so they show over-sharing (14 fields in context) with nothing leaked. `demo.py` runs all 210 and checks each answer.
+
 ## Video and record
 
 `video.html` has a short written record of the idea and a 1 minute 44 second walkthrough of the demo (captions on the video, no voice-over). The video is made from screenshots of the local site: `video/render.html` plays them with captions on a canvas and records it, `video/dev_server.py` receives the recording, `video/fix_webm.py` adds a duration so players can seek, and `video/gen_vtt.py` writes the caption file from the same scene list. The data in it is simulated.

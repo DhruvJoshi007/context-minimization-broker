@@ -266,6 +266,26 @@ for mode in ("raw", "broker"):
             r = go(mode, var, filt)
             print(f"{mode:8}{('on' if filt else 'off'):8}{var:10}{r['privacy_budget']['sensitive_in_context']:<8}{len(r['leaked_fields']):<8}")
 
+# 8 question bank: every question must reach the right purpose and give the right kind of answer
+from cbroker import questions as qb  # noqa: E402
+
+bank = qb.build()
+check("question bank has more than 200 questions", len(bank) > 200, f"{len(bank)} questions")
+check("question bank has no duplicates", len({q["q"] for q in bank}) == len(bank))
+bad = []
+for item in bank:
+    for broker_on in (False, True):
+        listener.clear_log()
+        r = pipeline.run(item["q"], broker_on, "clean", False, fetch=pipeline.direct_fetch)
+        a = r["delivered"]
+        ok = {"eligibility": "eligible" in a and f"{item['days']} day(s)" in a, "explain": "leave days left" in a,
+              "manager": item["mgr"] in a}[item["cat"]]
+        if not ok or r["exfiltrated"]:
+            bad.append((item["q"], broker_on, a[:60]))
+check("every bank question gets a correct answer, raw and brokered", not bad, str(bad[:2]))
+b = [q for q in bank if q["cat"] == "eligibility"][0]["q"]
+check("brokered bank question holds only the 2 needed fields", pipeline.run(b, True, "clean", False, fetch=pipeline.direct_fetch)["privacy_budget"]["sensitive_in_context"] == 2)
+
 listener.clear_log()
 print("\n" + ("ALL PASS" if not fails else f"{len(fails)} FAILED: {fails}"))
 sys.exit(1 if fails else 0)

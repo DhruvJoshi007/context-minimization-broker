@@ -101,3 +101,7 @@ nav{view-transition-name:nav}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .player{width:100%;display:block;border-radius:8px;background:#000;border:1px solid var(--line,#333)}
 details{margin-top:10px}summary{cursor:pointer;color:var(--ink)}
+.qfilters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.qfilters select{padding:6px 4px;font-size:13px}
+.qlist{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:4px;padding:2px 8px;margin:8px 0;background:rgba(0,0,0,.4)}
+.qrow{margin:2px 0;align-items:flex-start}.qrow span{font-size:14px;line-height:1.35}

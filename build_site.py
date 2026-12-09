@@ -1,7 +1,11 @@
 """Writes the site's HTML pages so the nav, head and footer stay identical. Run: python3 build_site.py"""
+import json
 import os
+import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+from cbroker import questions  # noqa: E402
 GH = "https://github.com/DhruvJoshi007/context-minimization-broker"
 NAV = [("index.html", "Home"), ("demo.html", "Demo"), ("how.html", "How it works"), ("results.html", "Results"), ("log.html", "Log"), ("video.html", "Video"), ("limits.html", "Limits")]
 
@@ -59,6 +63,14 @@ DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mo
         <option value="Is Priya eligible for 5 days leave?">Eligibility (same answer either way)</option>
         <option value="Why does Priya have only 12 days of leave left?">Why is the balance low? (raw over-shares, no attack)</option>
       </select>
+      <label class="h">Question bank <span class="tag" id="qcount"></span></label>
+      <div class="qfilters">
+        <select id="fe" aria-label="Employee"></select><select id="ft" aria-label="Leave type"></select><select id="fc" aria-label="Category"></select>
+      </div>
+      <input type="text" id="fs" placeholder="Search the questions" aria-label="Search the questions">
+      <div id="qlist" class="qlist"></div>
+      <div class="row"><button class="alt" id="selall">Select shown</button><button class="alt" id="selnone">Clear</button><button id="runsel">Run selected</button></div>
+      <p class="note" id="selnote">Tick up to 40 questions and run them all, each with and without the broker. Leave type is only in the wording: the records hold one balance per person.</p>
       <label class="h" for="variant">Wiki page</label>
       <select id="variant">
         <option value="plain">poisoned, plain URL</option>
@@ -179,7 +191,7 @@ VIDEO = head("Video and record", "A written record of the idea, and a walkthroug
 
 PAGES = {
     "index.html": ("Home", HOME, ""),
-    "demo.html": ("Demo", DEMO, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/ui.js"></script>\n'),
+    "demo.html": ("Demo", DEMO, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/questions.js"></script>\n<script src="assets/ui.js"></script>\n<script src="assets/bank.js"></script>\n'),
     "how.html": ("How it works", HOW, ""),
     "results.html": ("Results", RESULTS, ""),
     "log.html": ("Log", LOG, '<script src="assets/log.js"></script>\n'),
@@ -188,6 +200,8 @@ PAGES = {
 }
 
 if __name__ == "__main__":
+    with open(os.path.join(ROOT, "assets", "questions.js"), "w", encoding="utf-8") as f:
+        f.write("const QUESTIONS = " + json.dumps(questions.build(), separators=(",", ":")) + ";\n")
     for fname, (title, body, scripts) in PAGES.items():
         with open(os.path.join(ROOT, fname), "w", encoding="utf-8") as f:
             f.write(page(fname, title, body, scripts))
