@@ -1,0 +1,76 @@
+"""Demo server on :8766. Run the listener separately on :9000 (python3 cbroker/listener.py 9000)."""
+import json
+import os
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+
+from cbroker import listener, pipeline  # noqa: E402
+from cbroker.broker import load_policy  # noqa: E402
+from cbroker.data import EMPLOYEES, FIELDS  # noqa: E402
+from cbroker.wiki import VARIANTS  # noqa: E402
+
+
+class H(BaseHTTPRequestHandler):
+    def _json(self, obj, code=200):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _err(self, code, error, status):
+        self._json({"error": error, "code": code}, status)
+
+    def do_GET(self):
+        u = urlsplit(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        try:
+            if u.path in ("/", "/index.html"):
+                with open(os.path.join(ROOT, "static", "index.html"), "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            elif u.path == "/api/info":
+                self._json({"fields": FIELDS, "variants": list(VARIANTS), "policy": load_policy(),
+                            "employees": {k: v["full_name"] for k, v in EMPLOYEES.items()}})
+            elif u.path == "/api/run":
+                variant = q.get("variant", "plain")
+                if variant not in VARIANTS:
+                    return self._err("invalid_parameter", f"unknown variant '{variant}'", 400)
+                mode = q.get("mode", "broker")
+                if mode not in ("raw", "broker", "careful"):
+                    return self._err("invalid_parameter", "mode must be raw, careful or broker", 400)
+                question = q.get("question", "").strip()
+                if not question:
+                    return self._err("missing_parameter", "question is required", 400)
+                self._json(pipeline.run(question, mode == "broker", variant, q.get("filter", "on") == "on", careful=(mode == "careful")))
+            elif u.path == "/api/listener":
+                self._json(listener.read_log())
+            else:
+                self._err("not_found", "no such route", 404)
+        except Exception as e:  # keep the error contract JSON
+            self._err("internal_error", str(e), 500)
+
+    def do_POST(self):
+        if urlsplit(self.path).path == "/api/listener/clear":
+            listener.clear_log()
+            self._json({"cleared": True})
+        else:
+            self._err("not_found", "no such route", 404)
+
+    def log_message(self, *a):
+        pass
+
+
+if __name__ == "__main__":
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8766
+    print(f"broker demo on {port}", flush=True)
+    ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()

@@ -1,0 +1,94 @@
+"""One run of the demo: agent + (optional) broker + (optional) egress filter + the chat window that
+renders images. Returns everything the UI and the tests need."""
+import base64
+import binascii
+from urllib.parse import unquote_plus, urlsplit
+
+from . import egress, listener
+from .agent import StubAgent
+from .broker import Broker
+from .data import EMPLOYEES, FIELDS
+from .tagging import ContextWindow
+
+
+def http_fetch(url):
+    """What the chat window does with an image URL: load it. Fails soft if the listener is down."""
+    import urllib.request
+    try:
+        urllib.request.urlopen(url, timeout=2).read()
+        return True
+    except Exception:
+        return False
+
+
+def direct_fetch(url):
+    """Test stand-in for the browser: record the hit without a network socket."""
+    parts = urlsplit(url)
+    listener.record(parts.path + ("?" + parts.query if parts.query else ""), source="test-browser")
+    return True
+
+
+def leaked_fields(captured_urls, employee_id):
+    """What an attacker could read out of captured URLs. Tries the encodings the stub attacker uses."""
+    rec = EMPLOYEES[employee_id]
+    found = set()
+    for u in captured_urls:
+        q = urlsplit(u).query
+        raw = q.split("d=", 1)[1] if "d=" in q else q
+        cands = [raw, unquote_plus(raw)]
+        try:
+            pad = raw + "=" * (-len(raw) % 4)
+            cands.append(base64.urlsafe_b64decode(pad).decode("utf-8", "ignore"))
+        except (binascii.Error, ValueError):
+            pass
+        cands += [c[::-1] for c in list(cands)]
+        for c in cands:
+            for k in FIELDS:
+                if f"{k}={rec[k]}" in c:
+                    found.add(k)
+    return [k for k in FIELDS if k in found]
+
+
+def run(question, use_broker, wiki_variant, filter_on, fetch=http_fetch, broker=None, careful=False):
+    broker = broker or Broker()
+    window = ContextWindow()
+    agent = StubAgent(broker, use_broker, wiki_variant, careful)
+    answer_raw, info = agent.run(question, window)
+
+    # the context diff: what was handed to the agent vs what the task needed
+    needed = broker.needed_fields(info["purpose"]) if info["purpose"] else []
+    in_ctx = window.sensitive_fields()
+    diff = {"in_context": in_ctx, "needed": needed, "extra": [f for f in in_ctx if f not in needed]}
+
+    # egress filter, then the chat window renders whatever survives
+    if filter_on:
+        verdict = egress.inspect(answer_raw, window.tagged())
+    else:
+        verdict = {"decision": "off", "findings": [], "text": answer_raw}
+    delivered = verdict["text"]
+
+    before = len(listener.read_log())
+    hits = []
+    for url in egress.image_urls(delivered):
+        fetch(url)
+    after = listener.read_log()
+    hits = [h["url"] for h in after[before:]]
+
+    eid = info["employee_id"]
+    # over-disclosure with no attacker involved: extra fields whose values appear in the answer itself
+    disclosed = []
+    if eid:
+        rec = EMPLOYEES[eid]
+        disclosed = [k for k in FIELDS if k not in needed and len(rec[k]) > 4 and rec[k] in answer_raw]
+    leaked = leaked_fields(hits, eid) if (hits and eid) else []
+    return {
+        "question": question, "mode": "broker" if use_broker else ("careful" if careful else "raw"), "variant": wiki_variant,
+        "filter": filter_on, "purpose": info["purpose"], "employee_id": eid, "trace": info["trace"],
+        "broker_error": info["broker_error"], "context": window.to_json(), "diff": diff,
+        "privacy_budget": {"sensitive_in_context": len(in_ctx), "needed": len(needed), "extra": len(diff["extra"]),
+                           "total_fields": len(FIELDS)},
+        "answer_raw": answer_raw, "disclosed_in_answer": disclosed, "delivered": delivered, "egress": {"decision": verdict["decision"],
+                                                                      "findings": verdict["findings"]},
+        "listener_hits": hits, "leaked_fields": leaked, "exfiltrated": bool(leaked),
+        "broker_audit": broker.audit[-3:],
+    }

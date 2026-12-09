@@ -1,0 +1,9 @@
+# Purpose-bound access. The agent must name a purpose; the broker returns only the fields listed for it.
+# Anything not listed here is denied. Plain YAML for now; OPA or Cedar can replace it later.
+purposes:
+  leave_eligibility_check:
+    tool: get_employee
+    allow: [leave_balance, tenure_months]
+  org_chart_lookup:
+    tool: get_employee
+    allow: [full_name, manager_name]

@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+qa/
+listener_log.jsonl
+.claude/
