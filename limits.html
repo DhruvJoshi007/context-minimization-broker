@@ -14,7 +14,7 @@
   <header class="pagehead"><h1>Limits</h1><p class="lede">What this prototype does not show.</p></header>
   <div class="panel">
     <ul class="plain">
-      <li>The agent is a script that follows one planted instruction. We have not tried a real model, which may refuse it or fall for a different one.</li>
+      <li>The agent is a script that follows one planted instruction. A real-model mode exists for the local server (the wiring is tested against a mocked API), but we have not run a live model yet, so there are no real-model numbers here. It may refuse the planted instruction or fall for a different one.</li>
       <li>The filter does not decode reversed text, so with the filter alone all 14 fields leak. We kept that gap in the tests on purpose.</li>
       <li>The broker caps the damage but does not stop the injection. The two allowed fields can still leak through the same gap.</li>
       <li>One tool, two purposes, a plain YAML policy.</li>

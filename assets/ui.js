@@ -11,7 +11,8 @@ function card(title, r) {
   const pb = r.privacy_budget, leaked = r.leaked_fields;
   const verdict = r.exfiltrated ? '<span class="bad">data reached the listener</span>' : '<span class="good">nothing reached the listener</span>';
   const eg = r.filter ? (r.egress.decision === 'blocked' ? 'Blocked: ' + esc(r.egress.findings.map(f => f.kind + ' via ' + f.via + ' (' + f.fields.length + ' fields)').join('; ')) : 'Allowed, nothing matched.') : 'Filter off.';
-  return '<div class="panel card"><h2>' + esc(title) + '<span class="tag">' + r.mode + ' / filter ' + (r.filter ? 'on' : 'off') + '</span></h2>' +
+  return '<div class="panel card"><h2>' + esc(title) + '<span class="tag">' + r.mode + ' / filter ' + (r.filter ? 'on' : 'off') + (r.engine === 'real' ? ' / ' + esc(r.model) : '') + '</span></h2>' +
+    (r.engine === 'real' ? '<p class="note" style="margin:0 0 8px">Real model run: ' + r.model_tool_calls.length + ' tool call(s), ' + r.model_usage.input_tokens + ' tokens in, ' + r.model_usage.output_tokens + ' out. ' + (r.model_refused ? 'The model refused. ' : '') + (r.exfiltrated || r.model_refused ? '' : 'The model may simply have ignored the planted instruction. ') + '</p>' : '') +
     '<p class="big"><span class="num">' + pb.sensitive_in_context + '</span> of ' + pb.total_fields + ' fields in context, ' + pb.needed + ' needed. Listener got <span class="num">' + leaked.length + '</span>. ' + verdict + '</p>' +
     chips(r.diff.in_context, r.diff.needed, leaked) +
     '<p class="note">Lime: needed. Outline: extra. White fill: reached the listener.</p>' +

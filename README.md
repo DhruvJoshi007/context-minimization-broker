@@ -20,6 +20,7 @@ python3 -I demo.py                 # headless checks, no sockets needed
 - `cbroker/broker.py`: takes a tool call plus a purpose, returns only the allowed fields, logs every decision.
 - `cbroker/tagging.py`: marks each context segment with its source and the employee fields it carries.
 - `cbroker/egress.py`: blocks markdown images and URLs that contain tagged values, after undoing URL encoding and base64.
+- `cbroker/real_agent.py` and `real_run.py`: a real Claude model as the agent, local only, your own credentials.
 - `cbroker/agent.py`: a stand-in agent that follows an instruction hidden in a wiki page, like a real injectable one would.
 - `wiki/leave-policy.md` and `cbroker/wiki.py`: the page with the planted instruction, in four variants.
 - `cbroker/pipeline.py`: one run end to end, with the context diff and the privacy-budget count.
@@ -55,11 +56,24 @@ A careful agent is the stand-in agent told to state only what the question needs
 
 The careful agent fixes what the AI says. It does not change what the AI holds, so a hijacked agent still has everything to give away. The broker fixes what the AI holds. They cover different failures, and we run both. Numbers are from `demo.py` on made-up data with a scripted agent.
 
+## Real model mode
+
+The scripted agent is predictable, which is why the table above is repeatable. To see what an actual model does with the same tools, wiki page and broker:
+
+```bash
+pip install anthropic
+ant auth login            # or: export ANTHROPIC_API_KEY=...
+python3 real_run.py       # prints one row per setup
+python3 server.py         # then tick "Real model as the agent" on the demo page
+```
+
+The key stays in your environment. It is never written to a file or sent anywhere except the API, and the hosted GitHub Pages demo cannot use it. Runs cost money, and the same model can answer differently each time, so treat one run as one sample.
+
 ## Limits
 
 - The filter does not decode reversed text, so with the filter alone all 14 fields leak. That gap is kept in the tests on purpose.
 - With the broker on, the two allowed fields (leave balance, tenure) can still leak through that same gap. The broker caps the damage, it does not stop the injection.
-- The agent is scripted. A real model may refuse the injection, or fall for a different one. We have not tested one.
+- The published numbers come from a scripted agent. We built a real-model mode (`real_agent.py`) and tested its wiring against a mocked API, but we have not run a live model, so we have no real-model numbers yet. A real model may refuse the injection, or fall for a different one.
 - The policy is plain YAML, not OPA or Cedar.
 - Only one tool and two purposes exist.
 

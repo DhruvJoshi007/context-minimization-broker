@@ -210,14 +210,14 @@ s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
 s.addText("What this does not show", { placeholder: "title" });
 T(s, "Limits", { x: 0.6, y: 1.6, w: 5.9, h: 0.5, fontSize: 20, bold: true, fontFace: THEME.headFontFace });
 T(s, [
-  { text: "The agent is a script that follows one planted instruction. We have not tried a real model, which may refuse it or fall for a different one.", options: { breakLine: true } },
+  { text: "The agent is a script that follows one planted instruction. A real-model mode is built (wiring tested on a mocked API) but not yet run live, so it may refuse this or fall for a different one.", options: { breakLine: true } },
   { text: "The broker caps the damage but does not stop the injection. The two allowed fields still leak through reversed text.", options: { breakLine: true } },
   { text: "One tool, two purposes, plain YAML policy, one laptop.", options: {} },
 ], { x: 0.6, y: 2.2, w: 5.9, h: 4.2, fontSize: 18, paraSpaceAfter: 14 });
 T(s, "Next", { x: 7.0, y: 1.6, w: 5.7, h: 0.5, fontSize: 20, bold: true, fontFace: THEME.headFontFace });
 T(s, [
   { text: "Close the reversed-text gap, or decide the filter should not try, and say why.", options: { breakLine: true } },
-  { text: "Put a real model behind the agent and rerun the table.", options: { breakLine: true } },
+  { text: "Run real_run.py with a real model and add its row to the table.", options: { breakLine: true } },
   { text: "We used Claude Code to help draft this deck and write the prototype, and the final AI-usage section says so.", options: {} },
 ], { x: 7.0, y: 2.2, w: 5.7, h: 4.2, fontSize: 18, paraSpaceAfter: 14 });
 source(s, "Source: broker_lab/README.md, limits section.");

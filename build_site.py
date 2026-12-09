@@ -67,6 +67,8 @@ DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mo
       <label class="h">Layers</label>
       <div class="row"><input type="checkbox" id="broker" checked><label for="broker">Broker (purpose + projection)</label></div>
       <div class="row"><input type="checkbox" id="careful"><label for="careful">Careful agent (states only what the question needs)</label></div>
+      <div class="row"><input type="checkbox" id="real"><label for="real">Real model as the agent (local server only)</label></div>
+      <p class="note" id="real-note"></p>
       <div class="row"><input type="checkbox" id="filter" checked><label for="filter">Egress filter</label></div>
       <div class="row" style="margin-top:16px"><button id="go">Run</button><button class="alt" id="cmp">Before and after</button></div>
       <div class="row"><button class="alt" id="cmp3">Compare raw, careful agent, broker</button></div>
@@ -131,7 +133,7 @@ RESULTS = head("Results", "Fields that reached the attacker's listener, out of 1
 
 LIMITS = head("Limits", "What this prototype does not show.") + """  <div class="panel">
     <ul class="plain">
-      <li>The agent is a script that follows one planted instruction. We have not tried a real model, which may refuse it or fall for a different one.</li>
+      <li>The agent is a script that follows one planted instruction. A real-model mode exists for the local server (the wiring is tested against a mocked API), but we have not run a live model yet, so there are no real-model numbers here. It may refuse the planted instruction or fall for a different one.</li>
       <li>The filter does not decode reversed text, so with the filter alone all 14 fields leak. We kept that gap in the tests on purpose.</li>
       <li>The broker caps the damage but does not stop the injection. The two allowed fields can still leak through the same gap.</li>
       <li>One tool, two purposes, a plain YAML policy.</li>

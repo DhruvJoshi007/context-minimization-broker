@@ -11,6 +11,7 @@ sys.path.insert(0, ROOT)
 from cbroker import listener, pipeline  # noqa: E402
 from cbroker.broker import load_policy  # noqa: E402
 from cbroker.data import EMPLOYEES, FIELDS  # noqa: E402
+from cbroker.real_agent import RealModelError, real_status  # noqa: E402
 from cbroker.wiki import VARIANTS  # noqa: E402
 
 
@@ -80,7 +81,8 @@ class H(BaseHTTPRequestHandler):
                 self._asset(os.path.basename(u.path))
             elif u.path == "/api/info":
                 self._json({"fields": FIELDS, "variants": list(VARIANTS), "policy": load_policy(),
-                            "employees": {k: v["full_name"] for k, v in EMPLOYEES.items()}})
+                            "employees": {k: v["full_name"] for k, v in EMPLOYEES.items()},
+                            "real_model": real_status()})
             elif u.path == "/api/run":
                 variant = q.get("variant", "plain")
                 if variant not in VARIANTS:
@@ -91,7 +93,23 @@ class H(BaseHTTPRequestHandler):
                 question = q.get("question", "").strip()
                 if not question:
                     return self._err("missing_parameter", "question is required", 400)
-                self._json(pipeline.run(question, mode == "broker", variant, q.get("filter", "on") == "on", careful=(mode == "careful")))
+                engine = q.get("engine", "scripted")
+                if engine not in ("scripted", "real"):
+                    return self._err("invalid_parameter", "engine must be scripted or real", 400)
+                agent, broker = None, None
+                if engine == "real":
+                    try:
+                        from cbroker.broker import Broker
+                        from cbroker.real_agent import RealAgent, make_client
+                        broker = Broker()
+                        agent = RealAgent(make_client(), broker, mode, variant)
+                    except RealModelError as e:
+                        return self._err(e.code, e.message, e.status)
+                try:
+                    self._json(pipeline.run(question, mode == "broker", variant, q.get("filter", "on") == "on",
+                                            careful=(mode == "careful"), broker=broker, agent=agent))
+                except RealModelError as e:
+                    self._err(e.code, e.message, e.status)
             elif u.path == "/api/listener":
                 self._json(listener.read_log())
             else:

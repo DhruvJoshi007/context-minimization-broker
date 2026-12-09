@@ -3,3 +3,6 @@ const MODE_NOTE = "This page runs the whole demo in your browser. The attacker's
 const runOne = async (mode, filter) => BrokerLab.run($('q').value, mode, $('variant').value, filter);
 const listenerStatus = () => { $('lstat').textContent = 'Simulated listener: ' + BrokerLab.listenerLog.length + ' request(s) logged.'; };
 const clearListener = () => { BrokerLab.clearLog(); listenerStatus(); };
+
+$('real').disabled = true;
+$('real-note').textContent = 'Needs the Python server on your machine and your own API credentials. This hosted copy uses the scripted agent only.';
