@@ -26,6 +26,7 @@ async function show(pairs) {
   $('out').innerHTML = '<div class="cols">' + pairs.map(([t, r]) => card(t, r)).join('') + '</div>' +
     '<p class="note">Counts are from this run on made-up data. The reversed-text variant shows a real gap: the filter does not decode it.</p>';
   listenerStatus();
+  $('out').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 const chosenMode = () => $('broker').checked ? 'broker' : ($('careful').checked ? 'careful' : 'raw');

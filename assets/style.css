@@ -1,14 +1,14 @@
-:root{--ink:#fff;--mute:#b9bec4;--line:rgba(255,255,255,.2);--lime:#c8ff3d;--panel:rgba(0,0,0,.72)}
+:root{--ink:#fff;--mute:#b9bec4;--line:rgba(255,255,255,.2);--lime:#c8ff3d;--panel:rgba(0,0,0,.8)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;font:16px/1.55 Cambria,Georgia,serif;color:var(--ink);background:#000}
 h1,h2,h3{font-family:"Bookman Old Style",Georgia,serif;margin:0;line-height:1.2}
 a{color:var(--lime)}
-.bgvid{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.bgvid{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transform:translateZ(0);will-change:transform}
 .veil{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:-1}
 @media (prefers-reduced-motion:reduce){.bgvid{display:none}body{background:#000 url(/assets/poster.jpg) center/cover fixed}html{scroll-behavior:auto}}
 
-nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:28px;padding:14px 32px;background:rgba(0,0,0,.78);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:28px;padding:14px 32px;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 nav .brand{font:bold 18px "Bookman Old Style",Georgia,serif;color:var(--ink);text-decoration:none;margin-right:auto}
 nav a.l{color:var(--mute);text-decoration:none;font-size:15px}
 nav a.l:hover,nav a.l:focus-visible{color:var(--ink)}
@@ -30,11 +30,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 
 .demo{display:grid;grid-template-columns:310px 1fr;gap:20px;align-items:start}
 @media(max-width:900px){.demo{grid-template-columns:1fr}}
-.panel{border:1px solid var(--line);border-radius:6px;padding:16px 18px;background:var(--panel);backdrop-filter:blur(8px)}
+.panel{border:1px solid var(--line);border-radius:6px;padding:16px 18px;background:var(--panel);backdrop-filter:blur(3px)}
 .controls label.h{display:block;font-size:13px;color:var(--mute);margin:14px 0 4px}
 .controls label.h:first-child{margin-top:0}
 select,input[type=text]{width:100%;padding:8px;border:1px solid var(--line);border-radius:4px;font:inherit;background:rgba(0,0,0,.65);color:var(--ink)}
-.row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.row input[type=checkbox]{flex:none;width:16px;height:16px;accent-color:#c8ff3d}
+.row:has(button){flex-wrap:wrap}
 .row label{margin:0}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
 .card h3{font-size:18px;margin-bottom:8px}
@@ -65,3 +67,34 @@ td.g{color:var(--lime);font-weight:bold}td.b{color:#fff;font-weight:bold}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:20px}
 ul.plain{margin:0;padding-left:20px}ul.plain li{margin:8px 0}
 footer{margin-top:64px;padding:24px 0 40px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+
+/* multi-page additions */
+nav a.l[aria-current=page]{color:var(--ink);border-bottom:2px solid var(--lime);padding-bottom:2px}
+.pagehead{padding:56px 0 8px}
+.pagehead h1{font-size:clamp(30px,4vw,44px)}
+.pagehead .lede{margin-top:10px}
+h2.after{font-size:22px;margin:36px 0 12px}
+.linkgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:40px}
+a.linkcard{display:block;color:var(--ink);text-decoration:none;transition:border-color .15s}
+a.linkcard:hover,a.linkcard:focus-visible{border-color:var(--lime)}
+a.linkcard h3{font-size:19px;margin-bottom:6px}
+a.linkcard p{margin:0;color:var(--mute);font-size:15px}
+code{font-family:"Courier New",monospace;font-size:.92em}
+
+/* smoothness */
+html{scroll-behavior:smooth;overscroll-behavior-y:none}
+button,.btn,nav a,a.linkcard,.chip,select,input[type=text],.panel{transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .18s ease,opacity .18s ease}
+button:hover,.btn:hover{transform:translateY(-1px)}
+button:active,.btn:active{transform:translateY(0)}
+a.linkcard:hover{transform:translateY(-3px)}
+nav a.gh:hover{opacity:.88}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.wrap>*{animation:rise .45s ease both}
+.wrap>*:nth-child(2){animation-delay:.05s}.wrap>*:nth-child(3){animation-delay:.1s}.wrap>*:nth-child(4){animation-delay:.15s}
+#out .card{animation:rise .35s ease both}
+#out .card:nth-child(2){animation-delay:.06s}#out .card:nth-child(3){animation-delay:.12s}
+@view-transition{navigation:auto}
+nav{view-transition-name:nav}
+.bgvid{view-transition-name:bg}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

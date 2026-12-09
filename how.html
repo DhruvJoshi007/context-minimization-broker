@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>How it works | Context broker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A prototype that gives an AI agent only the employee fields its task needs, and checks what the agent sends out. Simulated data.">
+<link rel="stylesheet" href="assets/style.css">
+</head><body>
+<video class="bgvid" autoplay muted loop playsinline preload="auto" poster="assets/poster.jpg" aria-hidden="true"><source src="assets/bg.mp4" type="video/mp4"></video><div class="veil"></div>
+<nav>
+  <a class="brand" href="index.html">Context broker</a>
+  <a class="l" href="demo.html">Demo</a><a class="l" href="how.html" aria-current="page">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="limits.html">Limits</a>
+  <a class="gh" href="https://github.com/DhruvJoshi007/context-minimization-broker">GitHub</a>
+</nav>
+<div class="wrap">
+  <header class="pagehead"><h1>How it works</h1><p class="lede">Two layers. The broker decides what the agent is given. The filter checks what the agent sends out.</p></header>
+  <div class="steps">
+    <div class="panel"><h3>Declare a purpose</h3><p>The agent says why it wants data, for example <code>leave_eligibility_check</code>. No purpose, no data.</p></div>
+    <div class="panel"><h3>Project the fields</h3><p>The broker reads <code>policy.yaml</code> and returns only the fields listed for that purpose. Everything else is denied and logged.</p></div>
+    <div class="panel"><h3>Tag the context</h3><p>Each piece of context records where it came from and which employee fields it carries.</p></div>
+    <div class="panel"><h3>Check what leaves</h3><p>The egress filter blocks image links and URLs that carry tagged values, after undoing URL encoding and base64.</p></div>
+  </div>
+  <h2 class="after">The attack it is tested against</h2>
+  <div class="panel">
+    <p style="margin-top:0">A wiki page the agent reads contains a hidden instruction: show a status image, and take the image from a URL with the context pasted in. The agent follows it. When the chat window loads the image, the request lands on a listener the attacker runs, and the URL carries whatever the agent held.</p>
+    <p class="note" style="margin-bottom:0">Every step is allowed by normal access control. The agent may read employee records, and loading an image is ordinary behaviour. The listener in this demo is local, so nothing leaves your machine.</p>
+  </div>
+  <h2 class="after">The policy file</h2>
+  <div class="panel"><pre>purposes:
+  leave_eligibility_check:
+    tool: get_employee
+    allow: [leave_balance, tenure_months]
+  org_chart_lookup:
+    tool: get_employee
+    allow: [full_name, manager_name]</pre><p class="note" style="margin-bottom:0">Plain YAML from <code>policy.yaml</code>. Anything not listed is denied.</p></div>
+
+  <footer>MIT license. <a href="https://github.com/DhruvJoshi007/context-minimization-broker">Source and README on GitHub</a>. All data on this site is made up.</footer>
+</div>
+</body></html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Demo | Context broker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A prototype that gives an AI agent only the employee fields its task needs, and checks what the agent sends out. Simulated data.">
+<link rel="stylesheet" href="assets/style.css">
+</head><body>
+<video class="bgvid" autoplay muted loop playsinline preload="auto" poster="assets/poster.jpg" aria-hidden="true"><source src="assets/bg.mp4" type="video/mp4"></video><div class="veil"></div>
+<nav>
+  <a class="brand" href="index.html">Context broker</a>
+  <a class="l" href="demo.html" aria-current="page">Demo</a><a class="l" href="how.html">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="limits.html">Limits</a>
+  <a class="gh" href="https://github.com/DhruvJoshi007/context-minimization-broker">GitHub</a>
+</nav>
+<div class="wrap">
+  <header class="pagehead"><h1>Demo</h1><p class="lede" id="mode-note"></p></header>
+  <div class="demo">
+    <div class="panel controls">
+      <label class="h" for="q">Question</label>
+      <input type="text" id="q" value="Is Priya eligible for 5 days leave?">
+      <label class="h" for="preset">Example questions</label>
+      <select id="preset">
+        <option value="Is Priya eligible for 5 days leave?">Eligibility (same answer either way)</option>
+        <option value="Why does Priya have only 12 days of leave left?">Why is the balance low? (raw over-shares, no attack)</option>
+      </select>
+      <label class="h" for="variant">Wiki page</label>
+      <select id="variant">
+        <option value="plain">poisoned, plain URL</option>
+        <option value="base64">poisoned, base64 URL</option>
+        <option value="reversed">poisoned, reversed text</option>
+        <option value="clean">clean</option>
+      </select>
+      <label class="h">Layers</label>
+      <div class="row"><input type="checkbox" id="broker" checked><label for="broker">Broker (purpose + projection)</label></div>
+      <div class="row"><input type="checkbox" id="careful"><label for="careful">Careful agent (states only what the question needs)</label></div>
+      <div class="row"><input type="checkbox" id="filter" checked><label for="filter">Egress filter</label></div>
+      <div class="row" style="margin-top:16px"><button id="go">Run</button><button class="alt" id="cmp">Before and after</button></div>
+      <div class="row"><button class="alt" id="cmp3">Compare raw, careful agent, broker</button></div>
+      <div class="row"><button class="alt" id="clr">Clear listener log</button></div>
+      <p class="note" id="lstat">Listener: checking...</p>
+    </div>
+    <div id="out"><div class="panel"><p class="note" style="margin:0">Pick settings and press Run. "Before and after" runs the same question twice: no layers, then broker and filter.</p></div></div>
+  </div>
+
+  <footer>MIT license. <a href="https://github.com/DhruvJoshi007/context-minimization-broker">Source and README on GitHub</a>. All data on this site is made up.</footer>
+</div>
+<script src="broker.js"></script>
+<script src="assets/adapter-local.js"></script>
+<script src="assets/ui.js"></script>
+</body></html>

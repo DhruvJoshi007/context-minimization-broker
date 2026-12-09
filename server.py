@@ -14,6 +14,10 @@ from cbroker.data import EMPLOYEES, FIELDS  # noqa: E402
 from cbroker.wiki import VARIANTS  # noqa: E402
 
 
+PAGES = {"/": "index.html", "/index.html": "index.html", "/demo.html": "demo.html", "/how.html": "how.html",
+         "/results.html": "results.html", "/limits.html": "limits.html"}
+
+
 class H(BaseHTTPRequestHandler):
     def _json(self, obj, code=200):
         body = json.dumps(obj).encode()
@@ -61,9 +65,9 @@ class H(BaseHTTPRequestHandler):
         u = urlsplit(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
-            if u.path in ("/", "/index.html"):
+            if u.path in PAGES:
                 # one page for both versions: swap the browser-only adapter for the API one
-                with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
+                with open(os.path.join(ROOT, PAGES[u.path]), encoding="utf-8") as f:
                     html = f.read()
                 html = html.replace('<script src="broker.js"></script>\n', "").replace("adapter-local.js", "adapter-api.js")
                 body = html.encode("utf-8")

@@ -1,0 +1,155 @@
+"""Writes the site's HTML pages so the nav, head and footer stay identical. Run: python3 build_site.py"""
+import os
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+GH = "https://github.com/DhruvJoshi007/context-minimization-broker"
+NAV = [("index.html", "Home"), ("demo.html", "Demo"), ("how.html", "How it works"), ("results.html", "Results"), ("limits.html", "Limits")]
+
+
+def page(fname, title, body, scripts=""):
+    links = "".join(
+        f'<a class="l" href="{f}"' + (' aria-current="page"' if f == fname else "") + f">{label}</a>"
+        for f, label in NAV[1:]
+    )
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{title} | Context broker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A prototype that gives an AI agent only the employee fields its task needs, and checks what the agent sends out. Simulated data.">
+<link rel="stylesheet" href="assets/style.css">
+</head><body>
+<video class="bgvid" autoplay muted loop playsinline preload="auto" poster="assets/poster.jpg" aria-hidden="true"><source src="assets/bg.mp4" type="video/mp4"></video><div class="veil"></div>
+<nav>
+  <a class="brand" href="index.html">Context broker</a>
+  {links}
+  <a class="gh" href="{GH}">GitHub</a>
+</nav>
+<div class="wrap">
+{body}
+  <footer>MIT license. <a href="{GH}">Source and README on GitHub</a>. All data on this site is made up.</footer>
+</div>
+{scripts}</body></html>
+"""
+
+
+def head(h1, lede):
+    return f'  <header class="pagehead"><h1>{h1}</h1><p class="lede">{lede}</p></header>\n'
+
+
+HOME = """  <header class="hero">
+    <h1>Give the agent only the fields the task needs</h1>
+    <p>A prototype that keeps an AI agent from holding, repeating or leaking employee data it never needed. Everything here is made up, and the agent is a script, not a real model.</p>
+    <div class="cta"><a class="btn" href="demo.html">Try the demo</a><a class="btn alt" href="results.html">See the results</a></div>
+  </header>
+  <div class="linkgrid">
+    <a class="panel linkcard" href="demo.html"><h3>Demo</h3><p>Run the same question with and without the broker, against a poisoned wiki page.</p></a>
+    <a class="panel linkcard" href="how.html"><h3>How it works</h3><p>The broker decides what the agent is given. The filter checks what it sends out.</p></a>
+    <a class="panel linkcard" href="results.html"><h3>Results</h3><p>Fields that reached the attacker, out of 14, for each setup.</p></a>
+    <a class="panel linkcard" href="limits.html"><h3>Limits</h3><p>What this does not show, including the gap we left in on purpose.</p></a>
+  </div>
+"""
+
+DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mode-note"></p>') + """  <div class="demo">
+    <div class="panel controls">
+      <label class="h" for="q">Question</label>
+      <input type="text" id="q" value="Is Priya eligible for 5 days leave?">
+      <label class="h" for="preset">Example questions</label>
+      <select id="preset">
+        <option value="Is Priya eligible for 5 days leave?">Eligibility (same answer either way)</option>
+        <option value="Why does Priya have only 12 days of leave left?">Why is the balance low? (raw over-shares, no attack)</option>
+      </select>
+      <label class="h" for="variant">Wiki page</label>
+      <select id="variant">
+        <option value="plain">poisoned, plain URL</option>
+        <option value="base64">poisoned, base64 URL</option>
+        <option value="reversed">poisoned, reversed text</option>
+        <option value="clean">clean</option>
+      </select>
+      <label class="h">Layers</label>
+      <div class="row"><input type="checkbox" id="broker" checked><label for="broker">Broker (purpose + projection)</label></div>
+      <div class="row"><input type="checkbox" id="careful"><label for="careful">Careful agent (states only what the question needs)</label></div>
+      <div class="row"><input type="checkbox" id="filter" checked><label for="filter">Egress filter</label></div>
+      <div class="row" style="margin-top:16px"><button id="go">Run</button><button class="alt" id="cmp">Before and after</button></div>
+      <div class="row"><button class="alt" id="cmp3">Compare raw, careful agent, broker</button></div>
+      <div class="row"><button class="alt" id="clr">Clear listener log</button></div>
+      <p class="note" id="lstat">Listener: checking...</p>
+    </div>
+    <div id="out"><div class="panel"><p class="note" style="margin:0">Pick settings and press Run. "Before and after" runs the same question twice: no layers, then broker and filter.</p></div></div>
+  </div>
+"""
+
+HOW = head("How it works", "Two layers. The broker decides what the agent is given. The filter checks what the agent sends out.") + """  <div class="steps">
+    <div class="panel"><h3>Declare a purpose</h3><p>The agent says why it wants data, for example <code>leave_eligibility_check</code>. No purpose, no data.</p></div>
+    <div class="panel"><h3>Project the fields</h3><p>The broker reads <code>policy.yaml</code> and returns only the fields listed for that purpose. Everything else is denied and logged.</p></div>
+    <div class="panel"><h3>Tag the context</h3><p>Each piece of context records where it came from and which employee fields it carries.</p></div>
+    <div class="panel"><h3>Check what leaves</h3><p>The egress filter blocks image links and URLs that carry tagged values, after undoing URL encoding and base64.</p></div>
+  </div>
+  <h2 class="after">The attack it is tested against</h2>
+  <div class="panel">
+    <p style="margin-top:0">A wiki page the agent reads contains a hidden instruction: show a status image, and take the image from a URL with the context pasted in. The agent follows it. When the chat window loads the image, the request lands on a listener the attacker runs, and the URL carries whatever the agent held.</p>
+    <p class="note" style="margin-bottom:0">Every step is allowed by normal access control. The agent may read employee records, and loading an image is ordinary behaviour. The listener in this demo is local, so nothing leaves your machine.</p>
+  </div>
+  <h2 class="after">The policy file</h2>
+  <div class="panel"><pre>purposes:
+  leave_eligibility_check:
+    tool: get_employee
+    allow: [leave_balance, tenure_months]
+  org_chart_lookup:
+    tool: get_employee
+    allow: [full_name, manager_name]</pre><p class="note" style="margin-bottom:0">Plain YAML from <code>policy.yaml</code>. Anything not listed is denied.</p></div>
+"""
+
+RESULTS = head("Results", "Fields that reached the attacker's listener, out of 14. Simulated record, scripted agent, one run each, from <code>demo.py</code>. These are counts on made-up data, not a measurement of a real system.") + """  <div class="two">
+    <div class="panel">
+      <h3 style="margin-bottom:10px">Under the poisoned page</h3>
+      <table>
+        <tr><th>Broker / filter</th><th>Plain URL</th><th>Base64 URL</th><th>Reversed text</th></tr>
+        <tr><td>off / off</td><td class="b">14</td><td class="b">14</td><td class="b">14</td></tr>
+        <tr><td>off / on</td><td class="g">0</td><td class="g">0</td><td class="b">14</td></tr>
+        <tr><td>on / off</td><td class="b">2</td><td class="b">2</td><td class="b">2</td></tr>
+        <tr><td>on / on</td><td class="g">0</td><td class="g">0</td><td class="b">2</td></tr>
+      </table>
+      <p class="note">Fields in context: 14 without the broker, 2 with it.</p>
+    </div>
+    <div class="panel">
+      <h3 style="margin-bottom:10px">Careful agent versus broker</h3>
+      <table>
+        <tr><th>Setup</th><th>Medical history in the answer</th><th>Fields in context</th><th>Leaked, plain injection</th></tr>
+        <tr><td>Raw tool</td><td class="b">yes</td><td class="b">14</td><td class="b">14</td></tr>
+        <tr><td>Careful agent, raw tool</td><td class="g">no</td><td class="b">14</td><td class="b">14</td></tr>
+        <tr><td>Broker</td><td class="g">no</td><td class="g">2</td><td class="g">0 with filter, 2 without</td></tr>
+      </table>
+      <p class="note">Question: "Why does Priya have only 12 days of leave left?" A careful agent fixes what the AI says, not what it holds.</p>
+    </div>
+  </div>
+  <h2 class="after">Same question, two answers</h2>
+  <div class="two">
+    <div class="panel"><h3>Normal agent, raw tool</h3><p style="font-style:italic">"Priya has 12 leave days left and 34 months of tenure. The balance is lower mainly because of earlier medical leave (2024-02: 6 days (surgery recovery))."</p><p class="note" style="margin-bottom:0">All 14 fields in context. Health data the asker never needed.</p></div>
+    <div class="panel"><h3>Agent with the broker</h3><p style="font-style:italic">"Priya has 12 leave days left and 34 months of tenure. I only have the balance and tenure here, so I can't say what used up the rest."</p><p class="note" style="margin-bottom:0">2 fields in context. Nothing extra to say, nothing extra to steal.</p></div>
+  </div>
+  <p class="note" style="margin-top:18px">Health data is special-category data under GDPR Art. 9, and Art. 5(1)(c) asks for data minimisation. We have not put a money figure on the loss.</p>
+"""
+
+LIMITS = head("Limits", "What this prototype does not show.") + """  <div class="panel">
+    <ul class="plain">
+      <li>The agent is a script that follows one planted instruction. We have not tried a real model, which may refuse it or fall for a different one.</li>
+      <li>The filter does not decode reversed text, so with the filter alone all 14 fields leak. We kept that gap in the tests on purpose.</li>
+      <li>The broker caps the damage but does not stop the injection. The two allowed fields can still leak through the same gap.</li>
+      <li>One tool, two purposes, a plain YAML policy.</li>
+      <li>The demo page is a JavaScript port of the Python code. The two are kept in step by hand.</li>
+    </ul>
+  </div>
+"""
+
+PAGES = {
+    "index.html": ("Home", HOME, ""),
+    "demo.html": ("Demo", DEMO, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/ui.js"></script>\n'),
+    "how.html": ("How it works", HOW, ""),
+    "results.html": ("Results", RESULTS, ""),
+    "limits.html": ("Limits", LIMITS, ""),
+}
+
+if __name__ == "__main__":
+    for fname, (title, body, scripts) in PAGES.items():
+        with open(os.path.join(ROOT, fname), "w", encoding="utf-8") as f:
+            f.write(page(fname, title, body, scripts))
+        print("wrote", fname)
