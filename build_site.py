@@ -36,25 +36,21 @@ def head(h1, lede):
 
 
 HOME = """  <header class="hero">
-    <h1>Give the agent only the fields the task needs</h1>
-    <p>A prototype that keeps an AI agent from holding, repeating or leaking employee data it never needed. Everything here is made up, and the agent is a script, not a real model.</p>
-    <div class="cta"><a class="btn" href="demo.html">Try the demo</a><a class="btn alt" href="results.html">See the results</a></div>
+    <h1>Context minimization broker</h1>
+    <p>A prototype that gives an AI agent only the employee fields its task needs, and checks what the agent sends out. The data is simulated and the agent is a script, not a real model.</p>
+    <div class="cta"><a class="btn" href="demo.html">Try the prototype</a><a class="btn alt" href="how.html">How it works</a><a class="btn alt" href="results.html">Results</a></div>
   </header>
   <div class="linkgrid">
-    <a class="panel linkcard" href="demo.html"><h2>Demo</h2><p>Run the same question with and without the broker, against a poisoned wiki page.</p></a>
+    <a class="panel linkcard" href="demo.html"><h2>Try the prototype</h2><p>Run the same question with and without the broker, against a poisoned wiki page.</p></a>
     <a class="panel linkcard" href="how.html"><h2>How it works</h2><p>The broker decides what the agent is given. The filter checks what it sends out.</p></a>
-    <a class="panel linkcard" href="results.html"><h2>Results</h2><p>Fields that reached the attacker, out of 14, for each setup.</p></a>
+    <a class="panel linkcard" href="results.html"><h2>Results</h2><p>Fields that reached the attacker, out of 14, for each setup (simulated).</p></a>
+    <a class="panel linkcard" href="log.html"><h2>Log</h2><p>Every run, the audit records and the learned detector. Needs the local server.</p></a>
+    <a class="panel linkcard" href="video.html"><h2>Video and record</h2><p>A written record of the idea and a captioned walkthrough of the demo.</p></a>
     <a class="panel linkcard" href="limits.html"><h2>Limits</h2><p>What this does not show, including the gap we left in on purpose.</p></a>
   </div>
 """
 
-DEMO = """  <header class="hero">
-    <h1>Try the prototype</h1>
-    <p>Ask an HR question while a poisoned wiki page tries to steal the employee record. Run it with and without the broker and compare what reached the attacker. Simulated data, scripted agent.</p>
-    <div class="cta"><a class="btn" href="#try">Try the prototype</a><a class="btn alt" href="how.html">How it works</a><a class="btn alt" href="video.html">Watch the video</a></div>
-    <p class="lede" id="mode-note"></p>
-  </header>
-  <div class="demo" id="try">
+DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mode-note"></p>') + """  <div class="demo">
     <div class="panel controls">
       <label class="h" for="q">Question</label>
       <input type="text" id="q" value="Is Priya eligible for 5 days leave?">
