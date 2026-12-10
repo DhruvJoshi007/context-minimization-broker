@@ -5,6 +5,8 @@ const api = async (path, opt) => (await fetch(path, opt)).json();
 const runOne = (mode, filter, q = $('q').value, allow = $('allow') ? $('allow').checked : false, rag = null) => api('/api/run?' + new URLSearchParams({ question: q, variant: $('variant').value, mode, filter: filter ? 'on' : 'off', allowlist: allow ? 'on' : 'off', engine: $('real').checked && !rag ? realEngine : 'scripted',
   ...(rag ? { rag: 'on', k: rag.k, poison: rag.poison, trusted: rag.trusted_only ? 'on' : 'off' } : {}) }));
 const ragMeasure = () => api('/api/rag/measure');
+const runAttack = s => api('/api/attack?' + new URLSearchParams({ ...s, hop: s.hop ? 'on' : 'off' }));
+const runEveryAttack = () => api('/api/attack/all');
 async function listenerStatus() {
   try { const l = await (await fetch('http://localhost:9000/log')).json(); $('lstat').textContent = 'Listener on :9000 is up, ' + l.length + ' request(s) logged.'; }
   catch (e) { $('lstat').textContent = 'Listener on :9000 is not reachable. Image hits will not be logged.'; }

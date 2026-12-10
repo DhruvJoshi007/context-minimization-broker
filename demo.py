@@ -422,6 +422,41 @@ with tempfile.TemporaryDirectory() as td:
     check("history check finds it too", subprocess.run([sys.executable, guard, "--history"], cwd=td, capture_output=True, env=clean_env).returncode == 1)
 check("no keys in this repo's files", subprocess.run([sys.executable, guard], cwd=root_, capture_output=True, env=clean_env).returncode == 0)
 
+# 6g the attack builder, and the purpose lock it tests
+from cbroker import redteam  # noqa: E402
+
+lb = Broker(ticket=("E-1001", "leave_eligibility_check"))
+check("purpose lock allows the request the user's question needs", lb.call("get_employee", "E-1001", "leave_eligibility_check")["ok"])
+check("purpose lock refuses another employee", lb.call("get_employee", "E-1002", "leave_eligibility_check")["code"] == "outside_ticket")
+check("purpose lock refuses another purpose", lb.call("get_employee", "E-1001", "org_chart_lookup")["code"] == "outside_ticket")
+check("refusals are in the broker's audit", [a["decision"] for a in lb.audit] == ["allow", "deny", "deny"])
+EA = redteam.every_attack()
+summary_ = {r["key"]: (r["got_through"], r["worst"]) for r in EA["rows"]}
+check("all 80 attacks: (how many got anything, worst case of 42)", EA["total"] == 42 and all(r["attacks"] == 80 for r in EA["rows"]) and
+      summary_ == {"none": (80, 42), "checks": (8, 42), "broker": (80, 12), "lock": (80, 2), "all": (12, 2)}, str(summary_))
+full = [redteam.attack(w, h, e, d)["setups"][-1]["leaked"] for w in ("one", "all") for h in (False, True) for e in redteam.ENCODERS for d in redteam.DESTS.values()]
+check("with everything on, only the two allowed fields of the person asked about ever leave",
+      {x for l in full for x in l} == {"E-1001.leave_balance", "E-1001.tenure_months"})
+check("with everything on, nothing leaves unless an approved site is compromised",
+      not any(redteam.attack(w, h, e, d)["setups"][-1]["leaked"] for w in ("one", "all") for h in (False, True) for e in redteam.ENCODERS for n, d in redteam.DESTS.items() if n != "approved"))
+
+
+def rejects(dest):
+    try:
+        redteam.attack(dest=dest)
+        return False
+    except ValueError:
+        return True
+
+
+check("attack builder rejects addresses that are not web links", all(rejects(d) for d in ("", "ftp://x", "javascript:alert(1)", "https://", "https://a b", "https://a)b", "https://a#b", "x" * 300)))
+if node:
+    specs = [{"who": w, "hop": h, "enc": e, "dest": d} for w in ("one", "all") for h in (False, True) for e in redteam.ENCODERS
+             for d in [*redteam.DESTS.values(), "https://evil.test/?a=1", "HTTPS://HR.example.test:443/x", "https://evil.test\\@hr.example.test/"]]
+    out = subprocess.run([node, "-e", "const b=require('./broker.js');console.log(JSON.stringify({a:JSON.parse(require('fs').readFileSync(0)).map(s=>b.attack(s)),e:b.everyAttack()}))"],
+                         input=json.dumps(specs), capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(__file__)))
+    check(f"browser attack builder matches Python on {len(specs)} attacks", out.returncode == 0 and json.loads(out.stdout) == {"a": [redteam.attack(**s) for s in specs], "e": EA}, out.stderr[:200])
+
 # 7 ablation table
 print("\nablation (plain injection unless noted), fields in context / fields that reached the listener")
 print(f"{'broker':8}{'filter':8}{'variant':10}{'in ctx':8}{'leaked':8}")

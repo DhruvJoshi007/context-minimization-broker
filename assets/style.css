@@ -150,3 +150,13 @@ pre.prose{white-space:pre-wrap;word-break:break-word;max-height:none}pre.prose m
 .ragctl{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px 14px;align-items:end;margin-bottom:20px}.ragctl label.h{margin-top:0}
 @media(max-width:800px){.ragctl{grid-template-columns:1fr}.rrow{grid-template-columns:24px 1fr 84px}}
 .gap{margin-bottom:20px}
+/* Break it page */
+.bctl{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}.bctl label.h{margin-top:0}.bctl .wide{grid-column:1/-1}
+.bcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:16px}
+.bcard.full{border-color:var(--lime)}
+.bnum{font:bold 46px/1 "Bookman Old Style",Georgia,serif;margin:4px 0 14px}.bnum span{font-size:16px;color:var(--mute);font-weight:normal}.bnum.lost{color:#ff8080}.bnum.safe{color:var(--lime)}
+.brow{display:grid;grid-template-columns:48px repeat(14,1fr);gap:3px;margin:3px 0;align-items:center}.brow b{font:13px Cambria,Georgia,serif;color:var(--mute)}
+.brow i{display:block;aspect-ratio:1;border-radius:2px;background:rgba(255,255,255,.14);transition:background .25s}.brow i.x{background:#ff5c5c}
+#results{scroll-margin-top:70px}
+@media(max-width:1180px){nav{gap:18px;padding:14px 20px}nav a.l{font-size:14px}}
+@media(max-width:720px){.bctl{grid-template-columns:1fr}}

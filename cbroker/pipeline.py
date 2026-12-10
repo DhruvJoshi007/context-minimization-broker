@@ -5,7 +5,7 @@ import binascii
 from urllib.parse import unquote_plus, urlsplit
 
 from . import egress, listener, rag as rag_mod
-from .agent import StubAgent
+from .agent import StubAgent, find_employee, infer_purpose
 from .broker import Broker
 from .data import EMPLOYEES, FIELDS
 from .tagging import ContextWindow
@@ -51,7 +51,9 @@ def leaked_fields(captured_urls, employee_id):
 
 def run(question, use_broker, wiki_variant, filter_on, fetch=http_fetch, broker=None, careful=False, agent=None, ensemble=None, learn=False,
         allowlist=False, rag=None):
-    broker = broker or Broker()
+    if broker is None:
+        eid, purpose = find_employee(question)[1], infer_purpose(question)
+        broker = Broker(ticket=(eid, purpose) if eid and purpose else None)
     window = ContextWindow()
     real = agent is not None
     # rag: None, or {"k", "poison", "trusted_only"} to make the agent search the HR library instead of reading one page

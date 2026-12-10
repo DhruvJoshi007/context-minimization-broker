@@ -8,3 +8,5 @@ const clearListener = () => { BrokerLab.clearLog(); listenerStatus(); };
 if (rc) rc.disabled = true;
 if (rn) rn.textContent = 'Needs the Python server on your machine and your own API credentials. This hosted copy uses the scripted agent only.'; }
 const ragMeasure = async () => ['staff', 'hr'].flatMap(p => [false, true].map(t => ({ poison: p, trusted: t, rows: BrokerLab.measure(QUESTIONS.map(x => x.q), p, t) })));
+const runAttack = async spec => BrokerLab.attack(spec);
+const runEveryAttack = async () => BrokerLab.everyAttack();

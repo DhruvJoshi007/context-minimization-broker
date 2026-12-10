@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from cbroker import egress, ensemble as ens_mod, listener, pipeline, questions, rag, store  # noqa: E402
+from cbroker import egress, ensemble as ens_mod, listener, pipeline, questions, rag, redteam, store  # noqa: E402
 from cbroker.broker import load_policy  # noqa: E402
 from cbroker.data import EMPLOYEES, FIELDS  # noqa: E402
 from cbroker.real_agent import RealModelError, real_status  # noqa: E402
@@ -17,7 +17,7 @@ from cbroker.wiki import VARIANTS  # noqa: E402
 
 
 PAGES = {"/": "index.html", "/index.html": "index.html", "/demo.html": "demo.html", "/how.html": "how.html",
-         "/results.html": "results.html", "/limits.html": "limits.html", "/log.html": "log.html", "/video.html": "video.html", "/proof.html": "proof.html", "/rag.html": "rag.html"}
+         "/results.html": "results.html", "/limits.html": "limits.html", "/log.html": "log.html", "/video.html": "video.html", "/proof.html": "proof.html", "/rag.html": "rag.html", "/break.html": "break.html"}
 
 
 ENS = ens_mod.Ensemble.load()
@@ -147,6 +147,13 @@ class H(BaseHTTPRequestHandler):
                     self._json(res)
                 except RealModelError as e:
                     self._err(e.code, e.message, e.status)
+            elif u.path == "/api/attack":
+                try:
+                    self._json(redteam.attack(q.get("who", "one"), q.get("hop") == "on", q.get("enc", "plain"), q.get("dest", "")))
+                except ValueError as e:
+                    self._err("invalid_parameter", str(e), 400)
+            elif u.path == "/api/attack/all":
+                self._json(redteam.every_attack())
             elif u.path == "/api/rag/measure":
                 qs = [x["q"] for x in questions.build()]
                 self._json([{"poison": p, "trusted": t, "rows": rag.measure(qs, p, t)} for p in ("staff", "hr") for t in (False, True)])

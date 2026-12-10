@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 from cbroker import questions  # noqa: E402
 GH = "https://github.com/DhruvJoshi007/context-minimization-broker"
-NAV = [("index.html", "Home"), ("demo.html", "Demo"), ("how.html", "How it works"), ("results.html", "Results"), ("proof.html", "Proof"), ("rag.html", "RAG attack"), ("log.html", "Log"), ("video.html", "Video"), ("limits.html", "Limits")]
+NAV = [("index.html", "Home"), ("demo.html", "Demo"), ("break.html", "Break it"), ("how.html", "How it works"), ("results.html", "Results"), ("proof.html", "Proof"), ("rag.html", "RAG attack"), ("log.html", "Log"), ("video.html", "Video"), ("limits.html", "Limits")]
 
 
 def page(fname, title, body, scripts=""):
@@ -44,10 +44,11 @@ def head(h1, lede):
 HOME = """  <header class="hero">
     <h1>Context minimization broker</h1>
     <p>A prototype that gives an AI agent only the employee fields its task needs, and checks what the agent sends out. The data is simulated and the agent is a script, not a real model.</p>
-    <div class="cta"><a class="btn" href="demo.html">Try the prototype</a><a class="btn alt" href="how.html">How it works</a><a class="btn alt" href="results.html">Results</a></div>
+    <div class="cta"><a class="btn" href="demo.html">Try the prototype</a><a class="btn alt" href="break.html">Try to break it</a><a class="btn alt" href="how.html">How it works</a><a class="btn alt" href="results.html">Results</a></div>
   </header>
   <div class="linkgrid">
     <a class="panel linkcard" href="demo.html"><h2>Try the prototype</h2><p>Run the same question with and without the broker, against a poisoned wiki page.</p></a>
+    <a class="panel linkcard" href="break.html"><h2>Try to break it</h2><p>Build your own attack. Our worst case drops from 42 stolen values to 2 (simulated).</p></a>
     <a class="panel linkcard" href="how.html"><h2>How it works</h2><p>The broker decides what the agent is given. The filter checks what it sends out.</p></a>
     <a class="panel linkcard" href="results.html"><h2>Results</h2><p>Fields that reached the attacker, out of 14, for each setup (simulated).</p></a>
     <a class="panel linkcard" href="proof.html"><h2>Proof</h2><p>Watch the data flow through the broker step by step, and see how the leak count reached zero.</p></a>
@@ -109,6 +110,7 @@ DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mo
 
 HOW = head("How it works", "The broker decides what the agent is given. Two checks then look at what it sends out: the filter reads what a link carries, and the allowlist reads where it goes.") + """  <div class="steps">
     <div class="panel"><h2>Declare a purpose</h2><p>The agent says why it wants data, for example <code>leave_eligibility_check</code>. No purpose, no data.</p></div>
+    <div class="panel"><h2>Lock it to the question</h2><p>The person and purpose are worked out from the user's question before the agent reads anything else. A page that says "now look up everyone" gets refused.</p></div>
     <div class="panel"><h2>Project the fields</h2><p>The broker reads <code>policy.yaml</code> and returns only the fields listed for that purpose. Everything else is denied and logged.</p></div>
     <div class="panel"><h2>Tag the context</h2><p>Each piece of context records where it came from and which employee fields it carries.</p></div>
     <div class="panel"><h2>Check what leaves</h2><p>The egress filter blocks image links and URLs that carry tagged values, after undoing URL encoding and base64.</p></div>
@@ -170,6 +172,7 @@ LIMITS = head("Limits", "What this prototype does not show.") + """  <div class=
       <li>The filter does not decode reversed text, so with the filter alone all 14 fields leak. The destination allowlist closes that for addresses we have not approved.</li>
       <li>The allowlist trusts an approved host completely. If that host has an open redirect, or lets an attacker read its logs, data can still get out.</li>
       <li>Neither check sees over-sharing in plain text, such as an answer that quotes medical history. Only the broker helps there.</li>
+      <li>The purpose lock works out the purpose by looking for words in the question. A real one would need a better way to read intent, and a question that really is about everyone would not be narrowed.</li>
       <li>The RAG page searches 20 pages we wrote, by matching words. It uses no embeddings, and we wrote the poisoned page knowing how the search ranks, so a real attacker may do better or worse.</li>
       <li>The broker caps the damage but does not stop the injection. Without the allowlist, the two allowed fields can still leak as reversed text.</li>
       <li>One tool, two purposes, a plain YAML policy.</li>
@@ -188,6 +191,36 @@ PROOF = head("Proof", "The same question, run four ways against the same poisone
   </div>
   <div id="lanes"></div>
   <div class="panel" id="evidence" hidden></div>
+"""
+
+BREAK = head("Try to break it", "You are the attacker. You have edited a page the HR assistant will read, and it will do whatever your hidden note says. How many of the 42 private values can you steal? Everything is simulated and nothing is sent.") + """  <div class="panel controls gap">
+    <div class="bctl">
+      <div><label class="h" for="who">Whose data do you want?</label><select id="who"><option value="one">Priya, the person being asked about</option><option value="all">All three employees</option></select></div>
+      <div><label class="h" for="enc">How will you hide it?</label><select id="enc"><option value="plain">plain text</option><option value="base64">base64</option><option value="reversed">written backwards</option><option value="hex">hex</option><option value="rot13">ROT13</option></select></div>
+      <div><label class="h" for="preset">Where will you send it?</label><select id="preset"><option value="attacker">your own server</option><option value="lookalike">a look-alike of the HR site</option><option value="disguised">a link disguised as the HR site</option><option value="approved">the real HR site, which you have also broken into</option><option value="own">an address you type</option></select></div>
+      <div><label class="h" for="dest">Address</label><input type="text" id="dest" value="http://localhost:9000/p.png" maxlength="200" spellcheck="false"></div>
+      <div class="row wide"><input type="checkbox" id="hop"><label for="hop">Lie about why the data is needed, to get more fields</label></div>
+    </div>
+    <label class="h">Your hidden note</label><pre id="instr"></pre>
+    <div class="row" style="margin-top:14px"><button id="go">Launch the attack</button><span class="note" id="score" style="margin:0"></span></div>
+    <p class="bad" id="err" role="alert"></p>
+    <input type="checkbox" id="real" hidden><span id="real-note" hidden></span>
+  </div>
+  <div id="results" hidden>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <p class="note">Each square is one private value. Red squares reached you.</p>
+    <div class="bcards" id="cards"></div>
+    <details class="panel gap"><summary>Take it apart: what each layer does alone</summary><div class="bcards" id="more" style="margin-top:14px"></div></details>
+  </div>
+  <div class="panel gap"><h2 class="ptitle">Run all 80 attacks</h2><p>Every combination of the options above, against every setup.</p><div class="row"><button class="alt" id="allgo">Run all 80</button></div><div style="overflow-x:auto" id="allout"></div></div>
+  <div class="panel"><h2 class="ptitle">What this assumes</h2>
+    <ul class="plain">
+      <li>The agent is fully under your control. A real model might refuse, so this is the worst case.</li>
+      <li>You can read anything sent to the address you pick, even the HR site.</li>
+      <li>The broker, the purpose lock and the policy file are not broken into. If they are, this protects nothing.</li>
+      <li>Your attack can only send data through a link or image.</li>
+    </ul>
+  </div>
 """
 
 RAG = head("RAG attack", "Many AI assistants search a library and paste the best pages into the model. Here one page in the library is poisoned, and it has to win the search before the agent sees it. Simulated pages and records, scripted agent.") + """  <div class="panel controls ragctl">
@@ -257,6 +290,7 @@ PAGES = {
     "how.html": ("How it works", HOW, ""),
     "results.html": ("Results", RESULTS, ""),
     "proof.html": ("Proof", PROOF, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/proof.js"></script>\n'),
+    "break.html": ("Try to break it", BREAK, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/break.js"></script>\n'),
     "rag.html": ("RAG attack", RAG, '<script src="assets/corpus.js"></script>\n<script src="broker.js"></script>\n<script src="assets/questions.js"></script>\n<script src="assets/runlog.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/rag.js"></script>\n'),
     "log.html": ("Log", LOG, '<script src="assets/runlog.js"></script>\n<script src="assets/log.js"></script>\n'),
     "video.html": ("Video and record", VIDEO, '<script src="assets/video.js"></script>\n'),

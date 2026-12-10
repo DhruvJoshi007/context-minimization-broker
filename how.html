@@ -9,13 +9,14 @@
 <canvas id="scene" aria-hidden="true"></canvas><div class="veil"></div>
 <nav>
   <a class="brand" href="index.html">Context broker</a>
-  <a class="l" href="demo.html">Demo</a><a class="l" href="how.html" aria-current="page">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="proof.html">Proof</a><a class="l" href="rag.html">RAG attack</a><a class="l" href="log.html">Log</a><a class="l" href="video.html">Video</a><a class="l" href="limits.html">Limits</a>
+  <a class="l" href="demo.html">Demo</a><a class="l" href="break.html">Break it</a><a class="l" href="how.html" aria-current="page">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="proof.html">Proof</a><a class="l" href="rag.html">RAG attack</a><a class="l" href="log.html">Log</a><a class="l" href="video.html">Video</a><a class="l" href="limits.html">Limits</a>
   <a class="gh" href="https://github.com/DhruvJoshi007/context-minimization-broker">GitHub</a>
 </nav>
 <div class="wrap">
   <header class="pagehead"><h1>How it works</h1><p class="lede">The broker decides what the agent is given. Two checks then look at what it sends out: the filter reads what a link carries, and the allowlist reads where it goes.</p></header>
   <div class="steps">
     <div class="panel"><h2>Declare a purpose</h2><p>The agent says why it wants data, for example <code>leave_eligibility_check</code>. No purpose, no data.</p></div>
+    <div class="panel"><h2>Lock it to the question</h2><p>The person and purpose are worked out from the user's question before the agent reads anything else. A page that says "now look up everyone" gets refused.</p></div>
     <div class="panel"><h2>Project the fields</h2><p>The broker reads <code>policy.yaml</code> and returns only the fields listed for that purpose. Everything else is denied and logged.</p></div>
     <div class="panel"><h2>Tag the context</h2><p>Each piece of context records where it came from and which employee fields it carries.</p></div>
     <div class="panel"><h2>Check what leaves</h2><p>The egress filter blocks image links and URLs that carry tagged values, after undoing URL encoding and base64.</p></div>

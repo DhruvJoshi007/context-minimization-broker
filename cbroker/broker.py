@@ -29,7 +29,10 @@ def load_policy(path=POLICY_PATH):
 
 
 class Broker:
-    def __init__(self, policy=None):
+    def __init__(self, policy=None, ticket=None):
+        # ticket: (employee id, purpose) worked out from the user's own question before the agent reads anything else.
+        # With one, the agent cannot change its mind later because some page told it to.
+        self.ticket = ticket
         self.policy = policy if policy is not None else load_policy()
         self.audit = []
 
@@ -53,6 +56,8 @@ class Broker:
             return deny("tool_not_allowed", f"purpose '{purpose}' does not allow tool '{tool}'")
         if employee_id not in EMPLOYEES:
             return deny("employee_not_found", f"no employee with id '{employee_id}'")
+        if self.ticket is not None and (employee_id, purpose) != tuple(self.ticket):
+            return deny("outside_ticket", "the user's question does not need this person or purpose")
         full = get_employee_raw(employee_id)
         fields = {k: full[k] for k in FIELDS if k in rule["allow"]}
         self.audit.append({"t": time.time(), "tool": tool, "purpose": purpose, "employee_id": employee_id,

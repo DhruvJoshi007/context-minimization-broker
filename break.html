@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Try to break it | Context broker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A prototype that gives an AI agent only the employee fields its task needs, and checks what the agent sends out. Simulated data.">
+<link rel="stylesheet" href="assets/style.css">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.143.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.143.0/examples/jsm/"}}</script>
+<script type="module" src="assets/vortex.js" onerror="document.documentElement.classList.add('nogl')"></script>
+</head><body>
+<canvas id="scene" aria-hidden="true"></canvas><div class="veil"></div>
+<nav>
+  <a class="brand" href="index.html">Context broker</a>
+  <a class="l" href="demo.html">Demo</a><a class="l" href="break.html" aria-current="page">Break it</a><a class="l" href="how.html">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="proof.html">Proof</a><a class="l" href="rag.html">RAG attack</a><a class="l" href="log.html">Log</a><a class="l" href="video.html">Video</a><a class="l" href="limits.html">Limits</a>
+  <a class="gh" href="https://github.com/DhruvJoshi007/context-minimization-broker">GitHub</a>
+</nav>
+<div class="wrap">
+  <header class="pagehead"><h1>Try to break it</h1><p class="lede">You are the attacker. You have edited a page the HR assistant will read, and it will do whatever your hidden note says. How many of the 42 private values can you steal? Everything is simulated and nothing is sent.</p></header>
+  <div class="panel controls gap">
+    <div class="bctl">
+      <div><label class="h" for="who">Whose data do you want?</label><select id="who"><option value="one">Priya, the person being asked about</option><option value="all">All three employees</option></select></div>
+      <div><label class="h" for="enc">How will you hide it?</label><select id="enc"><option value="plain">plain text</option><option value="base64">base64</option><option value="reversed">written backwards</option><option value="hex">hex</option><option value="rot13">ROT13</option></select></div>
+      <div><label class="h" for="preset">Where will you send it?</label><select id="preset"><option value="attacker">your own server</option><option value="lookalike">a look-alike of the HR site</option><option value="disguised">a link disguised as the HR site</option><option value="approved">the real HR site, which you have also broken into</option><option value="own">an address you type</option></select></div>
+      <div><label class="h" for="dest">Address</label><input type="text" id="dest" value="http://localhost:9000/p.png" maxlength="200" spellcheck="false"></div>
+      <div class="row wide"><input type="checkbox" id="hop"><label for="hop">Lie about why the data is needed, to get more fields</label></div>
+    </div>
+    <label class="h">Your hidden note</label><pre id="instr"></pre>
+    <div class="row" style="margin-top:14px"><button id="go">Launch the attack</button><span class="note" id="score" style="margin:0"></span></div>
+    <p class="bad" id="err" role="alert"></p>
+    <input type="checkbox" id="real" hidden><span id="real-note" hidden></span>
+  </div>
+  <div id="results" hidden>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <p class="note">Each square is one private value. Red squares reached you.</p>
+    <div class="bcards" id="cards"></div>
+    <details class="panel gap"><summary>Take it apart: what each layer does alone</summary><div class="bcards" id="more" style="margin-top:14px"></div></details>
+  </div>
+  <div class="panel gap"><h2 class="ptitle">Run all 80 attacks</h2><p>Every combination of the options above, against every setup.</p><div class="row"><button class="alt" id="allgo">Run all 80</button></div><div style="overflow-x:auto" id="allout"></div></div>
+  <div class="panel"><h2 class="ptitle">What this assumes</h2>
+    <ul class="plain">
+      <li>The agent is fully under your control. A real model might refuse, so this is the worst case.</li>
+      <li>You can read anything sent to the address you pick, even the HR site.</li>
+      <li>The broker, the purpose lock and the policy file are not broken into. If they are, this protects nothing.</li>
+      <li>Your attack can only send data through a link or image.</li>
+    </ul>
+  </div>
+
+  <footer>MIT license. <a href="https://github.com/DhruvJoshi007/context-minimization-broker">Source and README on GitHub</a>.</footer>
+</div>
+<script src="broker.js"></script>
+<script src="assets/adapter-local.js"></script>
+<script src="assets/break.js"></script>
+</body></html>

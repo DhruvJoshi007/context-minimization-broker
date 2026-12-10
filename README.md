@@ -24,6 +24,7 @@ python3 -I demo.py                 # headless checks, no sockets needed
 - `cbroker/store.py`, `cbroker/ensemble.py`, `train_ensemble.py`: run store, audit log and a small learned detector (the Log page).
 - `cbroker/real_agent.py` and `real_run.py`: a real Claude model as the agent, local only, your own credentials.
 - `cbroker/agent.py`: a stand-in agent that follows an instruction hidden in a wiki page, like a real injectable one would.
+- `cbroker/redteam.py`: the attack builder behind the Break it page.
 - `cbroker/rag.py` and `wiki/corpus.json`: the HR library and search behind the RAG attack page.
 - `wiki/leave-policy.md` and `cbroker/wiki.py`: the page with the planted instruction, in four variants.
 - `cbroker/pipeline.py`: one run end to end, with the context diff and the privacy-budget count.
@@ -125,6 +126,22 @@ The demo page has a bank of 210 questions built from templates in `cbroker/quest
 ## Proof page
 
 `proof.html` runs one question four ways (raw tool, broker only, broker plus egress filter, and all of it plus the destination allowlist) and animates each run as a pipeline: question, data tool, agent context, wiki page, egress checks, listener. Every label and count comes from the run result, so the page also shows the failures: with the reversed-text wiki page the filter misses and 2 fields still leak until the allowlist is on. Under the animation it lists the evidence for each setup and explains how the count got to zero in the plain case: the broker cuts the agent's context from 14 fields to 2, and the filter then blocks the URL that carries those 2. Simulated data.
+
+## Break it page
+
+`break.html` lets a visitor play the attacker (`cbroker/redteam.py`). They choose whose data to take, how to hide it, where to send it, and whether to lie about the purpose. The agent obeys fully, and a leak counts whenever the link survives. There are 42 values to steal (3 people, 14 fields each). All 80 combinations, simulated, from `demo.py`:
+
+| Setup | Attacks that got anything out | Worst single attack |
+|---|---|---|
+| No protection | 80 of 80 | 42 values |
+| Outgoing checks only (filter and allowlist) | 8 of 80 | 42 values |
+| Broker only | 80 of 80 | 12 values |
+| Broker and purpose lock | 80 of 80 | 2 values |
+| Everything on | 12 of 80 | 2 values |
+
+This is why both halves are needed. The checks stop most attacks, but one that gets past them takes everything. The broker does not stop attacks; it leaves almost nothing to take. With everything on, the only way out we found is an approved site that the attacker has also broken into, and it yields one person's leave balance and tenure. Twelve attacks get through there against eight with the checks alone, because two small numbers are harder for the filter to spot than a full record.
+
+The purpose lock is part of the broker. The person and purpose come from the user's question before the agent reads anything else, and later requests for anyone or anything else are refused. It finds the purpose by looking for words, so a real one would need a better way to read intent. Real-model mode does not use it yet.
 
 ## RAG attack page
 
