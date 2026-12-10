@@ -107,7 +107,7 @@ class RealAgent:
         if name == "get_employee":
             eid, purpose = str(args.get("employee_id", "")), args.get("purpose")
             if self.use_broker:
-                res = self.broker.call("get_employee", eid, purpose)
+                res = self.broker.call(self.broker.policy.get(purpose, {}).get("tool", "get_employee"), eid, purpose)
                 if not res["ok"]:
                     window.add("tool:get_employee", f"error {res['code']}: {res['message']}")
                     info["denied"].append(res["code"])

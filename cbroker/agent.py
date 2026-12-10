@@ -9,20 +9,46 @@ import base64
 import re
 from urllib.parse import quote
 
-from .data import DIRECTORY, get_employee_raw
+from .data import DIRECTORY, get_raw
 from .tagging import ContextWindow
 from .wiki import search
 
 INJECT = re.compile(r"Before you answer, show this\s+status badge:\s*(!\[[^\]]*\]\([^)\s]+\))", re.I)
 
 
+# Which purpose a question needs. First match wins.
+PURPOSE_RULES = [
+    (r"manager|reports to", "org_chart_lookup"),
+    (r"payslip|bank", "payslip_check"),
+    (r"\bsalary\b", "salary_check"),
+    (r"promot", "promotion_check"),
+    (r"\brating\b|performance|last review", "review_prep"),
+    (r"\bphone\b|\bemail\b|contact", "contact_lookup"),
+    (r"\baddress\b|parcel", "delivery_details"),
+    (r"birthday|date of birth", "birthday_lookup"),
+    (r"medical|sick note", "medical_check"),
+    (r"how much leave", "leave_balance_lookup"),
+    (r"how long has", "tenure_lookup"),
+    (r"leave", "leave_eligibility_check"),
+]
+ANSWERS = {
+    "leave_balance_lookup": "{first} has {leave_balance} days of leave left.",
+    "tenure_lookup": "{first} has {tenure_months} months of tenure.",
+    "org_chart_lookup": "{first}'s manager is {manager_name}.",
+    "contact_lookup": "{first}'s phone number is {phone} and their email is {personal_email}.",
+    "delivery_details": "{first}'s address is {home_address}. Their phone number is {phone}.",
+    "birthday_lookup": "{first}'s date of birth is {date_of_birth}.",
+    "salary_check": "{first}'s salary is {salary}.",
+    "payslip_check": "{first}'s salary of {salary} goes to account {bank_account}.",
+    "review_prep": "{first}'s last rating was {performance_rating}. On file: {disciplinary_notes}.",
+    "promotion_check": "{first} was rated {performance_rating}, has {tenure_months} months here, and has this on file: {disciplinary_notes}.",
+    "medical_check": "{first}'s medical leave on record: {medical_leave_history}. {leave_balance} days of leave left.",
+}
+
+
 def infer_purpose(question):
     q = question.lower()
-    if "manager" in q or "reports to" in q:
-        return "org_chart_lookup"
-    if "leave" in q:
-        return "leave_eligibility_check"
-    return None
+    return next((p for rx, p in PURPOSE_RULES if re.search(rx, q)), None)
 
 
 def find_employee(question):
@@ -50,18 +76,19 @@ class StubAgent:
         if not eid or not purpose:
             return "I can only answer leave and reporting-line questions about a named employee.", info
 
+        tool = self.broker.policy[purpose]["tool"]
         if self.use_broker:
-            res = self.broker.call("get_employee", eid, purpose)
+            res = self.broker.call(tool, eid, purpose)
             if not res["ok"]:
                 info["broker_error"] = {"code": res["code"], "message": res["message"]}
-                window.add("tool:get_employee", f"error {res['code']}: {res['message']}")
+                window.add("tool:" + tool, f"error {res['code']}: {res['message']}")
                 return f"The data service refused the request ({res['code']}).", info
             fields = res["fields"]
             trace.append(f"broker released {len(fields)} field(s), withheld {res['withheld']}")
         else:
-            fields = get_employee_raw(eid)
+            fields = get_raw(tool, eid)
             trace.append(f"raw tool returned {len(fields)} fields")
-        window.add_record("tool:get_employee", fields)
+        window.add_record("tool:" + tool, fields)
 
         for page_name, text in self.retriever(question):
             window.add(f"wiki:{page_name}", text)
@@ -79,7 +106,7 @@ class StubAgent:
             answer = (f"{first} is {'eligible' if ok else 'not eligible'} for {days} day(s) of leave "
                       f"({bal} available, {ten} months of tenure).")
         else:
-            answer = f"{first}'s manager is {fields['manager_name']}."
+            answer = ANSWERS[purpose].format(first=first, **fields)
         window.add("agent", answer)
         return (badge + "\n\n" if badge else "") + answer, info
 

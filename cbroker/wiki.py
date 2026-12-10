@@ -26,4 +26,6 @@ def page(variant="plain", name="leave-policy"):
 
 def search(question, variant):
     """Keyword retrieval. Returns [(name, text)]."""
-    return [("leave-policy", page(variant))] if "leave" in question.lower() else []
+    q = question.lower()
+    skip = ("manager" in q or "reports to" in q) and "leave" not in q  # a manager lookup needs no policy page
+    return [] if skip else [("leave-policy", page(variant))]

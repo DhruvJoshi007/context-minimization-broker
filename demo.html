@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Demo | Context broker</title>
+<html lang="en"><head><meta charset="utf-8"><title>Try it | Context broker</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="A prototype that gives an AI agent only the employee fields its task needs, and checks what the agent sends out. Simulated data.">
 <link rel="stylesheet" href="assets/style.css">
@@ -9,16 +9,18 @@
 <canvas id="scene" aria-hidden="true"></canvas><div class="veil"></div>
 <nav>
   <a class="brand" href="index.html">Context broker</a>
-  <a class="l" href="demo.html" aria-current="page">Demo</a><a class="l" href="break.html">Break it</a><a class="l" href="how.html">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="proof.html">Proof</a><a class="l" href="rag.html">RAG attack</a><a class="l" href="log.html">Log</a><a class="l" href="video.html">Videos</a><a class="l" href="limits.html">Limits</a>
+  <a class="l" href="demo.html" aria-current="page">Try it</a><a class="l" href="break.html">Break it</a><a class="l" href="how.html">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="proof.html">Proof</a><a class="l" href="rag.html">RAG attack</a><a class="l" href="log.html">Log</a><a class="l" href="video.html">Videos</a><a class="l" href="limits.html">Limits</a>
   <a class="gh" href="https://github.com/DhruvJoshi007/context-minimization-broker">GitHub</a>
 </nav>
 <div class="wrap">
-  <header class="pagehead"><h1>Demo</h1><p class="lede" id="mode-note"></p></header>
+  <header class="pagehead"><h1>Try it</h1><p class="lede" id="mode-note"></p></header>
   <div class="chatwrap">
-    <div class="panel chatpanel"><h2 class="ptitle">Assistant</h2>
-            <div id="chatlog" class="chatlog" aria-live="polite"></div>
-      <div class="row chatrow"><input type="text" id="chatin" placeholder="Ask about Priya, Arjun or Neha" aria-label="Message the assistant"><button id="chatsend">Send</button></div>
-      <div class="row sugrow"><button class="alt sugg">Is Priya eligible for 5 days?</button><button class="alt sugg">Compare Priya, 5 days leave</button></div>
+    <div class="panel chatpanel">
+      <div class="row rolerow"><label for="role">You are</label><select id="role"><option value="staff">Staff</option><option value="manager">Manager</option><option value="payroll">Payroll</option><option value="hr">HR</option></select></div>
+      <div id="chatlog" class="chatlog" aria-live="polite"></div>
+      <div class="row chatrow"><input type="text" id="chatin" placeholder="Ask anything" aria-label="Your message" maxlength="500" autocomplete="off"><button id="chatsend">Send</button></div>
+      <div class="row sugrow"><button class="alt sugg">Can Priya take 5 days off?</button><button class="alt sugg">What’s Neha’s salary?</button><button class="alt sugg">Who is Arjun’s manager?</button></div>
+      <p class="note" id="chatwarn" role="status" style="margin:0"></p>
     </div>
     <div class="panel livepanel"><h2 class="ptitle">Live log <span class="tag" id="livetag">...</span></h2><div id="livefeed"></div><p class="note"><a href="log.html">Full log</a></p></div>
   </div>
@@ -63,6 +65,7 @@
 
   <footer>MIT license. <a href="https://github.com/DhruvJoshi007/context-minimization-broker">Source and README on GitHub</a>.</footer>
 </div>
+<script src="assets/corpus.js"></script>
 <script src="broker.js"></script>
 <script src="assets/adapter-local.js"></script>
 <script src="assets/questions.js"></script>

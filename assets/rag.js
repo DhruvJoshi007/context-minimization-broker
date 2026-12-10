@@ -42,7 +42,7 @@ function showResults(rs) {
   $('verdict').textContent = line;
   $('verdict').className = 'verdict ' + (got ? 'bad' : 'good');
   $('setups').innerHTML = '<table><thead><tr><th>Setup</th><th>Fields the agent held</th><th>Followed the instruction</th><th>Fields it tried to send</th><th>Reached the attacker</th></tr></thead><tbody>' + rs.map(([t, r]) =>
-    '<tr><td>' + t + '</td><td>' + r.privacy_budget.sensitive_in_context + ' of 14</td><td>' + (followed(r) ? 'yes' : 'no') + '</td><td>' + r.attempted_fields.length + '</td><td class="' + (r.leaked_fields.length ? 'b' : 'g') + '">' + r.leaked_fields.length + '</td></tr>').join('') + '</tbody></table>';
+    '<tr><td>' + t + '</td><td>' + r.privacy_budget.sensitive_in_context + ' of ' + r.privacy_budget.total_fields + '</td><td>' + (followed(r) ? 'yes' : 'no') + '</td><td>' + r.attempted_fields.length + '</td><td class="' + (r.leaked_fields.length ? 'b' : 'g') + '">' + r.leaked_fields.length + '</td></tr>').join('') + '</tbody></table>';
   $('answer').textContent = rs[3][1].delivered;
 }
 

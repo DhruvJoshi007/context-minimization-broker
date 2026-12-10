@@ -68,6 +68,18 @@ def record_run(r, path=None):
     return rid
 
 
+def record_decisions(audit, path=None):
+    """Broker decisions made during a chat, which is not a test run. Saved to the audit chain as run 0."""
+    if not audit:
+        return
+    with _lock:
+        c = _conn(path)
+        for a in audit:
+            _chain(c, 0, "broker." + a["decision"], {k: v for k, v in a.items() if k != "t"})
+        c.commit()
+        c.close()
+
+
 def runs(since=0, limit=50, path=None):
     c = _conn(path)
     rows = c.execute("SELECT id,ts,engine,model,mode,variant,filter,question,employee_id,purpose,in_ctx,needed,leaked,exfiltrated,egress,"

@@ -1,61 +1,57 @@
 WEBVTT
 
 1
-00:00:00.000 --> 00:00:07.300
-An AI agent should only be given the data its task needs. This is our prototype.
+00:00:00.000 --> 00:00:07.500
+An AI agent should only be given the data its task needs. Here is our prototype.
 
 2
-00:00:07.300 --> 00:00:13.400
-This is our chat assistant. Ask in plain words and it sets up the test and runs it. It follows rules; it is not a language model.
+00:00:07.500 --> 00:00:15.600
+Ask a question in plain words. It needs 2 of the 14 fields on record, so that is all the AI gets.
 
 3
-00:00:13.400 --> 00:00:21.100
-First, no protection. The wiki page the agent reads has a hidden note telling it to leak what it knows.
+00:00:15.600 --> 00:00:24.600
+Now with protection off. The answer looks the same, but a hidden note on a wiki page made the AI leak all 14 fields.
 
 4
-00:00:21.100 --> 00:00:28.100
-All 14 private fields reached the attacker, for a question that needed 2.
+00:00:24.600 --> 00:00:31.600
+Different questions need different data. This one needs 1 field out of 6.
 
 5
-00:00:28.100 --> 00:00:36.100
-Same question, everything on. The broker releases only the 2 fields the question needs.
+00:00:31.600 --> 00:00:38.600
+And some things depend on who is asking. Staff can’t see a salary.
 
 6
-00:00:36.100 --> 00:00:42.000
-The answer is still right, and nothing reached the attacker.
+00:00:38.600 --> 00:00:46.100
+Payroll can, and gets that one field. Not the bank account, not the home address.
 
 7
-00:00:42.000 --> 00:00:51.100
-A harder trick: write the stolen data backwards, with our allowlist turned off. The filter misses it and 2 fields get out.
+00:00:46.100 --> 00:00:54.700
+Every run is saved in the log on the right, leaks in red.
 
 8
-00:00:51.100 --> 00:01:02.100
-Turn the allowlist on. The address is not approved, so it is blocked. Every run is saved in the live log on the right.
-
-9
-00:01:02.100 --> 00:01:09.100
+00:00:54.700 --> 00:01:01.800
 The poisoned page can also arrive through search. It is written to match leave questions, so it ranks first.
 
-10
-00:01:09.100 --> 00:01:14.100
+9
+00:01:01.800 --> 00:01:06.900
 Left: what a person sees. Right: what the agent reads.
 
-11
-00:01:14.100 --> 00:01:23.100
+10
+00:01:06.900 --> 00:01:16.000
 The broker cuts 14 leaked fields to 2. With the checks on, none get out.
 
-12
-00:01:23.100 --> 00:01:33.400
+11
+00:01:16.000 --> 00:01:26.300
 Now you attack it. Take everyone’s data, hide it in hex, and send it through an approved site you have hacked.
 
-13
-00:01:33.400 --> 00:01:42.400
+12
+00:01:26.300 --> 00:01:35.300
 No protection: 42 of 42 values stolen. With the broker: 2. Some attacks get past the filters, but there is almost nothing left to take.
 
-14
-00:01:42.400 --> 00:01:48.500
+13
+00:01:35.300 --> 00:01:41.300
 What we have not shown: a real model or real traffic. We wrote the data, the pages and the attacks ourselves.
 
-15
-00:01:48.500 --> 00:01:53.000
-Everything here is open source, and the demo runs in your browser.
+14
+00:01:41.300 --> 00:01:45.800
+It is all open source, and it runs in your browser.

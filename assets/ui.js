@@ -29,14 +29,14 @@ async function show(pairs) {
   window.lastRuns = pairs.map(p => [p[0], p[1]]);
   $('out').innerHTML = '<div class="cols">' + pairs.map(([t, r]) => card(t, r)).join('') + '</div>';
   listenerStatus();
-  $('out').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (!window.quietRun) $('out').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 const chosenMode = () => $('broker').checked ? 'broker' : ($('careful').checked ? 'careful' : 'raw');
 $('preset').onchange = () => { $('q').value = $('preset').value; };
-$('go').onclick = async () => show([['Run', await runOne(chosenMode(), $('filter').checked)]]);
-$('cmp').onclick = async () => { const a = await runOne('raw', false, undefined, false), b = await runOne('broker', true, undefined, true); show([['Before', a], ['After', b]]); };
-$('cmp3').onclick = async () => { const f = $('filter').checked; const a = await runOne('raw', f), b = await runOne('careful', f), c = await runOne('broker', f); show([['Raw tool', a], ['Careful agent, raw tool', b], ['Broker', c]]); };
+$('go').onclick = async () => show([['Result', await runOne(chosenMode(), $('filter').checked)]]);
+$('cmp').onclick = async () => { const a = await runOne('raw', false, undefined, false), b = await runOne('broker', true, undefined, true); return show([['Before', a], ['After', b]]); };
+$('cmp3').onclick = async () => { const f = $('filter').checked; const a = await runOne('raw', f), b = await runOne('careful', f), c = await runOne('broker', f); return show([['Raw tool', a], ['Careful agent, raw tool', b], ['Broker', c]]); };
 $('clr').onclick = () => { clearListener(); };
 $('mode-note').textContent = MODE_NOTE;
 listenerStatus();

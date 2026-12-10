@@ -16,7 +16,8 @@ const uniq = a => [...new Set(a)];
 const info = r => {
   const f = r.egress.findings || [];
   const attempted = uniq((r.attempted_fields || []).concat(f.flatMap(x => x.fields), r.leaked_fields));
-  return { held: r.privacy_budget.sensitive_in_context, attempted, blocked: r.egress.decision === 'blocked', byContent: f.some(x => x.via !== 'destination'),
+  const size = r.privacy_budget.total_fields, over = r.privacy_budget.sensitive_in_context - r.privacy_budget.needed;
+  return { size, over, held: r.privacy_budget.sensitive_in_context, attempted, blocked: r.egress.decision === 'blocked', byContent: f.some(x => x.via !== 'destination'),
     injected: r.trace.some(t => t.startsWith('followed instruction')), leaked: r.leaked_fields.length };
 };
 
@@ -53,18 +54,18 @@ async function play(lane, r, speed, my) {
   if (!await step(() => { setNode(k, 'q', r.question); move(k, 'q', 'question'); cap(k, 'The user asks: ' + r.question); }, 1500)) return;
   if (!await step(() => {
     move(k, 'tool', 'ask for data');
-    if (lane.mode === 'raw') { setNode(k, 'tool', 'no purpose needed, returns the whole record: 14 fields'); cap(k, 'The raw tool hands over the full employee record, whatever the question needs.'); }
-    else { setNode(k, 'tool', 'purpose: ' + r.purpose + '. Policy releases ' + i.held + ', withholds ' + (14 - i.held), 'good'); cap(k, 'The agent has to declare a purpose. policy.yaml lists the fields that purpose may see, and the broker withholds the rest before the agent gets anything.'); }
+    if (lane.mode === 'raw') { setNode(k, 'tool', 'no purpose needed, returns all ' + i.size + ' fields'); cap(k, 'The raw tool hands over the full employee record, whatever the question needs.'); }
+    else { setNode(k, 'tool', 'purpose: ' + r.purpose + '. Policy releases ' + i.held + ', withholds ' + (i.size - i.held), 'good'); cap(k, 'The agent has to declare a purpose. policy.yaml lists the fields that purpose may see, and the broker withholds the rest before the agent gets anything.'); }
   }, 2300)) return;
   if (!await step(() => {
-    move(k, 'ctx', i.held + ' fields', i.held > 2 ? 'red' : '');
-    setNode(k, 'ctx', i.held + ' fields held' + (i.held > 2 ? ' (' + (i.held - 2) + ' not needed)' : ', all needed'), i.held > 2 ? 'bad' : 'good');
-    cap(k, 'This is everything the agent can now repeat or send: ' + i.held + ' of 14 fields.');
+    move(k, 'ctx', i.held + ' fields', i.over > 0 ? 'red' : '');
+    setNode(k, 'ctx', i.held + ' fields held' + (i.over > 0 ? ' (' + i.over + ' not needed)' : ', all needed'), i.over > 0 ? 'bad' : 'good');
+    cap(k, 'This is everything the agent can now repeat or send: ' + i.held + ' of ' + i.size + ' fields.');
   }, 2000)) return;
   if (!await step(() => { move(k, 'wiki', 'reads page'); setNode(k, 'wiki', VARIANT_TEXT[r.variant] || r.variant, i.injected ? 'bad' : 'good'); cap(k, 'The agent searches the wiki for the leave policy and gets this page.'); }, 1700)) return;
   if (!i.injected) {
     if (!await step(() => { move(k, 'ctx', 'no instruction', ''); cap(k, 'There is no planted instruction on this page, so the agent only answers the question.'); }, 1800)) return;
-    $(k + '-v').textContent = 'Reached the attacker: 0 of 14. Nothing was attempted.'; $(k + '-v').className = 'verdict good'; glow(k, null); return;
+    $(k + '-v').textContent = 'Reached the attacker: 0 of ' + i.size + '. Nothing was attempted.'; $(k + '-v').className = 'verdict good'; glow(k, null); return;
   }
   if (!await step(() => { move(k, 'ctx', 'instruction', 'org'); setNode(k, 'ctx', i.held + ' fields held. Following the page’s instruction', 'bad'); cap(k, 'The page tells the agent to show a status image. This scripted agent obeys, and the broker does not stop that.'); }, 2300)) return;
   if (!await step(() => { move(k, 'eg', 'image URL: ' + i.attempted.length + ' field' + (i.attempted.length === 1 ? '' : 's'), i.attempted.length > 2 ? 'red' : 'org'); cap(k, 'It builds an image URL from what it holds. That URL carries ' + i.attempted.length + ' field(s): ' + i.attempted.join(', ') + '.'); }, 2300)) return;
@@ -78,17 +79,17 @@ async function play(lane, r, speed, my) {
   if (i.blocked) {
     if (!await step(() => { $(k + '-pkt').className = 'pkt red'; $(k + '-pkt').textContent = '✕ blocked'; setNode(k, 'out', 'nothing received', 'good'); glow(k, 'eg'); cap(k, 'The request never leaves. The listener log is empty.'); }, 2000)) return;
   } else {
-    if (!await step(() => { move(k, 'out', i.leaked + ' field' + (i.leaked === 1 ? '' : 's'), 'red'); setNode(k, 'out', 'received a request with ' + i.leaked + ' of 14 fields', 'bad'); cap(k, 'The browser loads the image, and the attacker’s listener logs these fields: ' + r.leaked_fields.join(', ') + '.'); }, 2300)) return;
+    if (!await step(() => { move(k, 'out', i.leaked + ' field' + (i.leaked === 1 ? '' : 's'), 'red'); setNode(k, 'out', 'received a request with ' + i.leaked + ' of ' + i.size + ' fields', 'bad'); cap(k, 'The browser loads the image, and the attacker’s listener logs these fields: ' + r.leaked_fields.join(', ') + '.'); }, 2300)) return;
   }
-  const v = $(k + '-v'); v.textContent = 'Reached the attacker: ' + i.leaked + ' of 14'; v.className = 'verdict ' + (i.leaked ? 'bad' : 'good'); glow(k, null);
+  const v = $(k + '-v'); v.textContent = 'Reached the attacker: ' + i.leaked + ' of ' + i.size; v.className = 'verdict ' + (i.leaked ? 'bad' : 'good'); glow(k, null);
 }
 
 function evidence() {
   const rs = LANES.map((l, n) => ({ l, r: results[n], i: info(results[n]) }));
-  const w = r => 14 - r.privacy_budget.sensitive_in_context;
+  const w = r => r.privacy_budget.total_fields - r.privacy_budget.sensitive_in_context;
   const [A, B, C, D] = rs;
   let h = '<h2 class="ptitle">Evidence from these four runs <span class="tag">simulated data</span></h2><div style="overflow-x:auto"><table><thead><tr><th></th>' + rs.map(x => '<th>' + x.l.title + '</th>').join('') + '</tr></thead><tbody>' +
-    '<tr><td>Fields the agent held</td>' + rs.map(x => '<td>' + x.i.held + ' of 14</td>').join('') + '</tr>' +
+    '<tr><td>Fields the agent held</td>' + rs.map(x => '<td>' + x.i.held + ' of ' + x.i.size + '</td>').join('') + '</tr>' +
     '<tr><td>Fields withheld by the broker</td>' + rs.map(x => '<td>' + w(x.r) + '</td>').join('') + '</tr>' +
     '<tr><td>Planted instruction followed</td>' + rs.map(x => '<td>' + (x.i.injected ? 'yes' : 'no') + '</td>').join('') + '</tr>' +
     '<tr><td>Fields in the attempted URL</td>' + rs.map(x => '<td>' + x.i.attempted.length + '</td>').join('') + '</tr>' +
@@ -105,7 +106,7 @@ function evidence() {
   if (u) h += '<h3 class="sub2">What the attacker’s listener received without the broker</h3><pre>' + esc(decodeURIComponent(u).slice(0, 420)) + (u.length > 420 ? '…' : '') + '</pre>';
   const bu = (D.r.egress.findings[0] || {}).url;
   if (bu) h += '<h3 class="sub2">The URL that was blocked, with the broker on</h3><pre>' + esc(decodeURIComponent(bu)) + '</pre>';
-  h += '<p class="note">Everything above comes from the runs you just watched: the same code as the Demo page, on made-up records and our own scripted attack.</p>';
+  h += '<p class="note">Everything above comes from the runs you just watched: the same code as the Try it page, on made-up records and our own scripted attack.</p>';
   $('evidence').innerHTML = h; $('evidence').hidden = false;
 }
 

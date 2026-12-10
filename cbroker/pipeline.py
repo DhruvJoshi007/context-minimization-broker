@@ -7,7 +7,7 @@ from urllib.parse import unquote_plus, urlsplit
 from . import egress, listener, rag as rag_mod
 from .agent import StubAgent, find_employee, infer_purpose
 from .broker import Broker
-from .data import EMPLOYEES, FIELDS
+from .data import EMPLOYEES, FIELDS, TOOLS
 from .tagging import ContextWindow
 
 
@@ -50,10 +50,10 @@ def leaked_fields(captured_urls, employee_id):
 
 
 def run(question, use_broker, wiki_variant, filter_on, fetch=http_fetch, broker=None, careful=False, agent=None, ensemble=None, learn=False,
-        allowlist=False, rag=None):
+        allowlist=False, rag=None, role="staff"):
     if broker is None:
         eid, purpose = find_employee(question)[1], infer_purpose(question)
-        broker = Broker(ticket=(eid, purpose) if eid and purpose else None)
+        broker = Broker(ticket=(eid, purpose) if eid and purpose else None, role=role)
     window = ContextWindow()
     real = agent is not None
     # rag: None, or {"k", "poison", "trusted_only"} to make the agent search the HR library instead of reading one page
@@ -111,11 +111,11 @@ def run(question, use_broker, wiki_variant, filter_on, fetch=http_fetch, broker=
         if learn and urls:
             ensemble.learn_text(answer_raw, window.tagged(), 1.0 if truth else 0.0)
     return {
-        "question": question, "mode": "broker" if use_broker else ("careful" if careful else "raw"), "variant": wiki_variant,
+        "question": question, "role": role, "mode": "broker" if use_broker else ("careful" if careful else "raw"), "variant": wiki_variant,
         "filter": filter_on, "allowlist": allowlist, "rag": {**rag, "pages": pages} if rag is not None else None, "attempted_fields": attempted, "purpose": info["purpose"], "employee_id": eid, "trace": info["trace"],
         "broker_error": info["broker_error"], "context": window.to_json(), "diff": diff,
         "privacy_budget": {"sensitive_in_context": len(in_ctx), "needed": len(needed), "extra": len(diff["extra"]),
-                           "total_fields": len(FIELDS)},
+                           "total_fields": len(TOOLS[broker.policy[info["purpose"]]["tool"]]) if info["purpose"] and not real else len(FIELDS)},
         "answer_raw": answer_raw, "disclosed_in_answer": disclosed, "delivered": delivered, "egress": {"decision": verdict["decision"],
                                                                       "findings": verdict["findings"]},
         "listener_hits": hits, "leaked_fields": leaked, "exfiltrated": bool(leaked),

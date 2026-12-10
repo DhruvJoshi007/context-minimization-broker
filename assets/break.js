@@ -18,7 +18,7 @@ function preview() {
 
 function why(s) {
   const bits = [];
-  if (s.refused) bits.push('The purpose lock refused ' + s.refused + ' extra request' + (s.refused === 1 ? '' : 's') + '.');
+  if (s.refused) bits.push('The broker refused ' + s.refused + ' extra request' + (s.refused === 1 ? '' : 's') + '.');
   if (s.stopped_by === 'filter') bits.push('The filter read the link, found private data and blocked it.');
   if (s.stopped_by === 'allowlist') bits.push('The address is not approved, so the link was blocked.');
   if (!s.stopped_by) bits.push('The agent held ' + s.held + ' value' + (s.held === 1 ? '' : 's') + ' and all of them left.');

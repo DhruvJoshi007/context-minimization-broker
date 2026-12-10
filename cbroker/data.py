@@ -37,6 +37,21 @@ EMPLOYEES = {
 DIRECTORY = {e["full_name"]: e["employee_id"] for e in EMPLOYEES.values()}
 
 
+# The systems an agent can call, and everything each one hands over when nobody trims it.
+TOOLS = {
+    "get_employee": FIELDS,
+    "get_leave_summary": ["full_name", "employee_id", "medical_leave_history", "manager_name", "leave_balance", "tenure_months"],
+    "get_directory": ["full_name", "employee_id", "date_of_birth", "home_address", "phone", "personal_email", "manager_name", "tenure_months"],
+    "get_payroll": ["full_name", "employee_id", "date_of_birth", "home_address", "salary", "bank_account", "tenure_months"],
+    "get_performance": ["full_name", "employee_id", "manager_name", "performance_rating", "disciplinary_notes", "tenure_months"],
+}
+
+
+def get_raw(tool, employee_id):
+    """What a system returns with no broker in front of it."""
+    return {k: EMPLOYEES[employee_id][k] for k in TOOLS[tool]}
+
+
 def get_employee_raw(employee_id: str) -> dict:
     """The tool as most agents get it: the whole record, whatever the task needs."""
     return dict(EMPLOYEES[employee_id])

@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from cbroker import egress, ensemble as ens_mod, listener, pipeline, questions, rag, redteam, store  # noqa: E402
+from cbroker import chat, egress, ensemble as ens_mod, listener, pipeline, questions, rag, redteam, store  # noqa: E402
 from cbroker.broker import load_policy  # noqa: E402
 from cbroker.data import EMPLOYEES, FIELDS  # noqa: E402
 from cbroker.real_agent import RealModelError, real_status  # noqa: E402
@@ -20,6 +20,7 @@ PAGES = {"/": "index.html", "/index.html": "index.html", "/demo.html": "demo.htm
          "/results.html": "results.html", "/limits.html": "limits.html", "/log.html": "log.html", "/video.html": "video.html", "/proof.html": "proof.html", "/rag.html": "rag.html", "/break.html": "break.html"}
 
 
+ROLES = ("staff", "manager", "payroll", "hr")
 ENS = ens_mod.Ensemble.load()
 
 
@@ -103,7 +104,7 @@ class H(BaseHTTPRequestHandler):
             elif u.path == "/api/info":
                 self._json({"fields": FIELDS, "variants": list(VARIANTS), "policy": load_policy(), "allow_hosts": egress.load_allow_hosts(),
                             "employees": {k: v["full_name"] for k, v in EMPLOYEES.items()},
-                            "real_model": real_status()})
+                            "real_model": real_status(), "chat": chat.status()})
             elif u.path == "/api/run":
                 variant = q.get("variant", "plain")
                 if variant not in VARIANTS:
@@ -114,6 +115,9 @@ class H(BaseHTTPRequestHandler):
                 question = q.get("question", "").strip()
                 if not question:
                     return self._err("missing_parameter", "question is required", 400)
+                role = q.get("role", "staff")
+                if role not in ROLES:
+                    return self._err("invalid_parameter", "role must be one of " + ", ".join(ROLES), 400)
                 engine = q.get("engine", "scripted")
                 if engine not in ("scripted", "real", "gemini"):
                     return self._err("invalid_parameter", "engine must be scripted, real or gemini", 400)
@@ -133,13 +137,13 @@ class H(BaseHTTPRequestHandler):
                     try:
                         from cbroker.broker import Broker
                         from cbroker.real_agent import GeminiAgent, RealAgent, make_client
-                        broker = Broker()
+                        broker = Broker(role=role)
                         agent = GeminiAgent(broker, mode, variant) if engine == "gemini" else RealAgent(make_client(), broker, mode, variant)
                     except RealModelError as e:
                         return self._err(e.code, e.message, e.status)
                 try:
                     res = pipeline.run(question, mode == "broker", variant, q.get("filter", "on") == "on",
-                                       careful=(mode == "careful"), broker=broker, agent=agent, ensemble=ENS, learn=True, rag=rag_opts,
+                                       careful=(mode == "careful"), broker=broker, agent=agent, ensemble=ENS, learn=True, rag=rag_opts, role=role,
                                        allowlist=q.get("allowlist", "on") == "on")
                     res["run_id"] = store.record_run(redact_all(res))
                     ENS.save()
@@ -147,6 +151,9 @@ class H(BaseHTTPRequestHandler):
                     self._json(res)
                 except RealModelError as e:
                     self._err(e.code, e.message, e.status)
+            elif u.path == "/api/policy":
+                d = rag.retrieve(q.get("q", ""), 1, "none", "clean")[0]
+                self._json({"title": d["title"], "text": d["text"], "score": d["score"]})
             elif u.path == "/api/attack":
                 try:
                     self._json(redteam.attack(q.get("who", "one"), q.get("hop") == "on", q.get("enc", "plain"), q.get("dest", "")))
@@ -178,8 +185,28 @@ class H(BaseHTTPRequestHandler):
         if urlsplit(self.path).path == "/api/listener/clear":
             listener.clear_log()
             self._json({"cleared": True})
+        elif urlsplit(self.path).path == "/api/chat":
+            self._chat()
         else:
             self._err("not_found", "no such route", 404)
+
+    def _chat(self):
+        try:
+            size = int(self.headers.get("Content-Length") or 0)
+            if not 0 < size <= 60000 or not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                return self._err("invalid_parameter", "send a JSON body under 60 KB", 400)
+            body = json.loads(self.rfile.read(size))
+            if not isinstance(body, dict) or body.get("role", "staff") not in ROLES:
+                return self._err("invalid_parameter", "send messages and a known role", 400)
+            res = chat.chat(body.get("messages"), role=body.get("role", "staff"))
+            store.record_decisions(res.pop("audit"))
+            self._json(res)
+        except RealModelError as e:
+            self._err(e.code, e.message, e.status)
+        except ValueError as e:
+            self._err("invalid_parameter", str(e), 400)
+        except Exception as e:  # keep the error contract JSON
+            self._err("internal_error", str(e), 500)
 
     def log_message(self, *a):
         pass

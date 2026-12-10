@@ -119,9 +119,25 @@ The check looks for about 24 common kinds of key, for `.env` and key files, and 
 
 The local server also hides keys in error messages and saved runs, and refuses requests from other websites, which could otherwise start model runs on your key.
 
+## The chat
+
+The Try it page is a chat. On the hosted site it is a program that matches your question to things it knows (leave, managers, other staff data, HR rules, this project). It is not a language model, and it says so when it does not know.
+
+With a key loaded, the local server puts a real model behind the same chat (`cbroker/chat.py`, Groq or Gemini), and it can talk about anything:
+
+```bash
+read -rs "GROQ_API_KEY?Paste key: " && export GROQ_API_KEY && python3 server.py
+```
+
+The model reaches staff data only through the broker, can only look up people you named yourself, and links in its replies must be on the allowlist. We have tested this with a mocked model only.
+
+## Different questions, different data
+
+Each kind of question has its own purpose in `policy.yaml`: which system the data comes from, which fields it needs and which roles may ask. A question about leave left takes 1 of 6 fields, a payslip check takes 4 of 7, and staff cannot ask for a salary. You pick your own role, with no sign-in behind it. The Results page lists them, along with 10 runs typed into the chat and copied from `runs.db` by `export_runs.py`.
+
 ## Question bank
 
-The demo page has a bank of 210 questions built from templates in `cbroker/questions.py` (3 employees, 6 leave types, eligibility, explain and manager questions, 8 day counts). Filter by employee, leave type or category, tick up to 40, and "Run selected" runs each one raw and brokered. Leave type is only in the wording: the simulated records hold one balance per person, so it does not change an answer. Manager questions never read the poisoned page, so they show over-sharing (14 fields in context) with nothing leaked. `demo.py` runs all 210 and checks each answer.
+The demo page has a bank of 210 questions built from templates in `cbroker/questions.py` (3 employees, 6 leave types, eligibility, explain and manager questions, 8 day counts). Filter by employee, leave type or category, tick up to 40, and "Run selected" runs each one raw and brokered. Leave type is only in the wording: the simulated records hold one balance per person, so it does not change an answer. Manager questions never read the poisoned page, so they show over-sharing (8 fields in context) with nothing leaked. `demo.py` runs all 210 and checks each answer.
 
 ## Proof page
 
@@ -174,7 +190,7 @@ To make them again, serve this folder (`python3 -m http.server 8767`), run `pyth
 - The published numbers come from a scripted agent. We built a real-model mode (`real_agent.py`) and tested its wiring against a mocked API, but we have not run a live model, so we have no real-model numbers yet. A real model may refuse the injection, or fall for a different one.
 - The detector is trained and tested on our own scripted attack, so its numbers say little about real traffic. It scores image URLs only and cannot see plain-text over-disclosure.
 - The policy is plain YAML, not OPA or Cedar.
-- Only one tool and two purposes exist.
+- Five data systems and twelve purposes exist, all made up. The role picker has no sign-in behind it.
 
 ## License
 

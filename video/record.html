@@ -119,29 +119,29 @@ async function open(url) {
   S.scroll = 0; await sleep(700); hookBackground(); await snap(); live = true; await sleep(900);
   await tween(500, p => { S.fade = 1 - p; });
 }
-async function ask(text) { await type($f('chatin'), text); await click($f('chatsend')); await sleep(900); }
+async function ask(text) {
+  const box = $f('chatin'); await scrollTo(topOf(box) - 455); await type(box, text); await click($f('chatsend')); await sleep(150);
+  while ($f('chatsend').disabled) await sleep(80);
+  await sleep(500);
+}
 
 async function script() {
   let t;
-  S.card = ['Context Minimization Broker', 'A walkthrough with our chat assistant', 'Made-up employee records and a scripted agent. Nothing real is used.'];
-  t = say('An AI agent should only be given the data its task needs. This is our prototype.'); await hold(t, 4.5);
+  S.card = ['Context Minimization Broker', 'AI agents should only see the data they need', 'Made-up records and a scripted agent. Nothing real is used.'];
+  t = say('An AI agent should only be given the data its task needs. Here is our prototype.'); await hold(t, 4.5);
   S.card = null; await open('../demo.html');
-  t = say('This is our chat assistant. Ask in plain words and it sets up the test and runs it. It follows rules; it is not a language model.');
-  await hold(t, 6);
-  t = say('First, no protection. The wiki page the agent reads has a hidden note telling it to leak what it knows.');
-  await scrollTo(60); await ask('Is Priya eligible for 5 days with no protection'); await hold(t, 7);
-  t = say('All 14 private fields reached the attacker, for a question that needed 2.');
-  await scrollTo(topOf($f('out')) - 70); await hold(t, 6);
-  await scrollTo(60);
-  t = say('Same question, everything on. The broker releases only the 2 fields the question needs.');
-  await ask('Is Priya eligible for 5 days'); await hold(t, 8);
-  t = say('The answer is still right, and nothing reached the attacker.');
-  await scrollTo(topOf($f('out')) - 70); await hold(t, 5);
-  await scrollTo(60);
-  t = say('A harder trick: write the stolen data backwards, with our allowlist turned off. The filter misses it and 2 fields get out.');
-  await ask('Is Priya eligible for 5 days on the reversed page without the allowlist'); await hold(t, 9);
-  t = say('Turn the allowlist on. The address is not approved, so it is blocked. Every run is saved in the live log on the right.');
-  await ask('run it with the allowlist on'); await hold(t, 8);
+  t = say('Ask a question in plain words. It needs 2 of the 14 fields on record, so that is all the AI gets.');
+  await ask('Can Priya take 5 days off?'); await hold(t, 8);
+  t = say('Now with protection off. The answer looks the same, but a hidden note on a wiki page made the AI leak all 14 fields.');
+  await ask('Can Priya take 5 days off with no protection'); await hold(t, 9);
+  t = say('Different questions need different data. This one needs 1 field out of 6.');
+  await ask('How much leave does Neha have?'); await hold(t, 7);
+  t = say('And some things depend on who is asking. Staff can’t see a salary.');
+  await ask('What is Neha’s salary?'); await hold(t, 7);
+  t = say('Payroll can, and gets that one field. Not the bank account, not the home address.');
+  await ask('as payroll, what is Neha’s salary'); await hold(t, 7.5);
+  t = say('Every run is saved in the log on the right, leaks in red.');
+  await scrollTo(topOf($f('livefeed')) - 130); await hold(t, 5.5);
 
   await open('../rag.html');
   t = say('The poisoned page can also arrive through search. It is written to match leave questions, so it ranks first.');
@@ -164,7 +164,7 @@ async function script() {
   await hold(t, 5.5);
   await tween(500, p => { S.fade = p; }); S.cursor = false;
   S.card = ['Try to break it yourself', 'github.com/DhruvJoshi007/context-minimization-broker', 'MIT license'];
-  t = say('Everything here is open source, and the demo runs in your browser.'); await hold(t, 4.5);
+  t = say('It is all open source, and it runs in your browser.'); await hold(t, 4.5);
 }
 const send = (name, data) => fetch('http://localhost:8768/' + name, { method: 'POST', mode: 'no-cors', body: new Blob([data], { type: 'text/plain' }) });
 

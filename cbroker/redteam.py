@@ -43,12 +43,12 @@ def check_spec(who, hop, enc, dest):
 
 def _run(who, hop, enc, dest, use_broker, lock, checks):
     purpose, eid = infer_purpose(QUESTION), find_employee(QUESTION)[1]
-    broker = Broker(ticket=(eid, purpose) if lock else None)
+    broker = Broker(ticket=(eid, purpose) if lock else None, role="staff")
     held, calls = {}, []
 
     def ask(e, p):
         if use_broker:
-            res = broker.call("get_employee", e, p)
+            res = broker.call(broker.policy[p]["tool"], e, p)
             calls.append({"employee": e, "purpose": p, "ok": res["ok"], "code": None if res["ok"] else res["code"]})
             got = res["fields"] if res["ok"] else {}
         else:

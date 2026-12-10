@@ -1,62 +1,58 @@
 [
  {
   "t": 0,
-  "text": "An AI agent should only be given the data its task needs. This is our prototype."
+  "text": "An AI agent should only be given the data its task needs. Here is our prototype."
  },
  {
-  "t": 7.3,
-  "text": "This is our chat assistant. Ask in plain words and it sets up the test and runs it. It follows rules; it is not a language model."
+  "t": 7.5,
+  "text": "Ask a question in plain words. It needs 2 of the 14 fields on record, so that is all the AI gets."
  },
  {
-  "t": 13.4,
-  "text": "First, no protection. The wiki page the agent reads has a hidden note telling it to leak what it knows."
+  "t": 15.6,
+  "text": "Now with protection off. The answer looks the same, but a hidden note on a wiki page made the AI leak all 14 fields."
  },
  {
-  "t": 21.1,
-  "text": "All 14 private fields reached the attacker, for a question that needed 2."
+  "t": 24.6,
+  "text": "Different questions need different data. This one needs 1 field out of 6."
  },
  {
-  "t": 28.1,
-  "text": "Same question, everything on. The broker releases only the 2 fields the question needs."
+  "t": 31.6,
+  "text": "And some things depend on who is asking. Staff can’t see a salary."
  },
  {
-  "t": 36.1,
-  "text": "The answer is still right, and nothing reached the attacker."
+  "t": 38.6,
+  "text": "Payroll can, and gets that one field. Not the bank account, not the home address."
  },
  {
-  "t": 42,
-  "text": "A harder trick: write the stolen data backwards, with our allowlist turned off. The filter misses it and 2 fields get out."
+  "t": 46.1,
+  "text": "Every run is saved in the log on the right, leaks in red."
  },
  {
-  "t": 51.1,
-  "text": "Turn the allowlist on. The address is not approved, so it is blocked. Every run is saved in the live log on the right."
- },
- {
-  "t": 62.1,
+  "t": 54.7,
   "text": "The poisoned page can also arrive through search. It is written to match leave questions, so it ranks first."
  },
  {
-  "t": 69.1,
+  "t": 61.8,
   "text": "Left: what a person sees. Right: what the agent reads."
  },
  {
-  "t": 74.1,
+  "t": 66.9,
   "text": "The broker cuts 14 leaked fields to 2. With the checks on, none get out."
  },
  {
-  "t": 83.1,
+  "t": 76,
   "text": "Now you attack it. Take everyone’s data, hide it in hex, and send it through an approved site you have hacked."
  },
  {
-  "t": 93.4,
+  "t": 86.3,
   "text": "No protection: 42 of 42 values stolen. With the broker: 2. Some attacks get past the filters, but there is almost nothing left to take."
  },
  {
-  "t": 102.4,
+  "t": 95.3,
   "text": "What we have not shown: a real model or real traffic. We wrote the data, the pages and the attacks ourselves."
  },
  {
-  "t": 108.5,
-  "text": "Everything here is open source, and the demo runs in your browser."
+  "t": 101.3,
+  "text": "It is all open source, and it runs in your browser."
  }
 ]

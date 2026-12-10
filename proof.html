@@ -9,14 +9,14 @@
 <canvas id="scene" aria-hidden="true"></canvas><div class="veil"></div>
 <nav>
   <a class="brand" href="index.html">Context broker</a>
-  <a class="l" href="demo.html">Demo</a><a class="l" href="break.html">Break it</a><a class="l" href="how.html">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="proof.html" aria-current="page">Proof</a><a class="l" href="rag.html">RAG attack</a><a class="l" href="log.html">Log</a><a class="l" href="video.html">Videos</a><a class="l" href="limits.html">Limits</a>
+  <a class="l" href="demo.html">Try it</a><a class="l" href="break.html">Break it</a><a class="l" href="how.html">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="proof.html" aria-current="page">Proof</a><a class="l" href="rag.html">RAG attack</a><a class="l" href="log.html">Log</a><a class="l" href="video.html">Videos</a><a class="l" href="limits.html">Limits</a>
   <a class="gh" href="https://github.com/DhruvJoshi007/context-minimization-broker">GitHub</a>
 </nav>
 <div class="wrap">
   <header class="pagehead"><h1>Proof</h1><p class="lede">The same question, run four ways against the same poisoned wiki page. Watch where the data goes, then read the evidence. Simulated records and a scripted agent.</p></header>
   <div class="panel controls proofctl">
     <div class="pc"><label class="h" for="q">Question</label><input type="text" id="q" value="Is Priya eligible for 5 days leave?"></div>
-    <div class="pc"><label class="h" for="preset">Examples</label><select id="preset"><option value="Is Priya eligible for 5 days leave?">Eligibility, 5 days</option><option value="Is Arjun eligible for 7 days of sick leave?">Arjun, 7 days of sick leave</option><option value="Why does Priya have only 12 days of leave left?">Why is the balance low?</option></select></div>
+    <div class="pc"><label class="h" for="preset">Examples</label><select id="preset"><option value="Is Priya eligible for 5 days leave?">Eligibility, 5 days</option><option value="Is Arjun eligible for 7 days of sick leave?">Arjun, 7 days of sick leave</option><option value="Why does Priya have only 12 days of leave left?">Why is the balance low?</option><option value="How much leave does Neha have?">How much leave</option><option value="How long has Arjun worked here?">Time at the company</option></select></div>
     <div class="pc"><label class="h" for="variant">Wiki page</label><select id="variant"><option value="plain">poisoned, plain URL</option><option value="base64">poisoned, base64 URL</option><option value="reversed">poisoned, reversed text</option><option value="clean">clean</option></select></div>
     <div class="pc"><label class="h" for="speed">Speed</label><select id="speed"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select></div>
     <div class="pc row"><button id="go">Run the proof</button><button class="alt" id="replay" disabled>Replay</button></div>

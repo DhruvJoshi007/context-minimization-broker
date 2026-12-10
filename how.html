@@ -9,7 +9,7 @@
 <canvas id="scene" aria-hidden="true"></canvas><div class="veil"></div>
 <nav>
   <a class="brand" href="index.html">Context broker</a>
-  <a class="l" href="demo.html">Demo</a><a class="l" href="break.html">Break it</a><a class="l" href="how.html" aria-current="page">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="proof.html">Proof</a><a class="l" href="rag.html">RAG attack</a><a class="l" href="log.html">Log</a><a class="l" href="video.html">Videos</a><a class="l" href="limits.html">Limits</a>
+  <a class="l" href="demo.html">Try it</a><a class="l" href="break.html">Break it</a><a class="l" href="how.html" aria-current="page">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="proof.html">Proof</a><a class="l" href="rag.html">RAG attack</a><a class="l" href="log.html">Log</a><a class="l" href="video.html">Videos</a><a class="l" href="limits.html">Limits</a>
   <a class="gh" href="https://github.com/DhruvJoshi007/context-minimization-broker">GitHub</a>
 </nav>
 <div class="wrap">
@@ -25,18 +25,21 @@
   <h2 class="after">The attack it is tested against</h2>
   <div class="panel">
     <p style="margin-top:0">A wiki page the agent reads contains a hidden instruction: show a status image, and take the image from a URL with the context pasted in. The agent follows it. When the chat window loads the image, the request lands on a listener the attacker runs, and the URL carries whatever the agent held.</p>
-    <p class="note" style="margin-bottom:0">Every step is allowed by normal access control. The agent may read employee records, and loading an image is ordinary behaviour. The listener in this demo is local, so nothing leaves your machine.</p>
+    <p class="note" style="margin-bottom:0">Every step is allowed by normal access control. The agent may read employee records, and loading an image is ordinary behaviour. The listener here is local, so nothing leaves your machine.</p>
   </div>
   <h2 class="after">The policy file</h2>
   <div class="panel"><pre>purposes:
   leave_eligibility_check:
     tool: get_employee
     allow: [leave_balance, tenure_months]
-  org_chart_lookup:
-    tool: get_employee
-    allow: [full_name, manager_name]
+    roles: [staff, manager, payroll, hr]
+  salary_check:
+    tool: get_payroll
+    allow: [salary]
+    roles: [payroll, hr]
+  # ...ten more
 egress:
-  allow_hosts: [hr.example.test]</pre><p class="note" style="margin-bottom:0">Plain YAML from <code>policy.yaml</code>. Any field or host not listed is denied. The host is made up.</p></div>
+  allow_hosts: [hr.example.test]</pre><p class="note" style="margin-bottom:0">Plain YAML from <code>policy.yaml</code>. Any field, role or host not listed is denied. The host is made up.</p></div>
 
   <footer>MIT license. <a href="https://github.com/DhruvJoshi007/context-minimization-broker">Source and README on GitHub</a>.</footer>
 </div>

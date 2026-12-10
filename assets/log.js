@@ -14,7 +14,7 @@ async function summary() {
   $('sum').textContent = s.text;
   $('chain').textContent = s.audit.ok ? 'Audit chain verified: ' + s.audit.rows + ' rows, none altered.' : 'AUDIT CHAIN BROKEN at row ' + s.audit.broken_at + '.';
   $('setups').innerHTML = s.by_setup.length ? '<table><tr><th>Setup</th><th>Runs</th><th>Avg fields held</th><th>Runs with a leak</th></tr>' + s.by_setup.map(r =>
-    '<tr><td>' + r.mode + ' / filter ' + (r.filter ? 'on' : 'off') + ' / allowlist ' + (r.allowlist ? 'on' : 'off') + '</td><td>' + r.runs + '</td><td>' + r.avg_fields_in_context + '</td><td>' + r.runs_with_leak + '</td></tr>').join('') + '</table>' : '<p class="note">No runs yet. Use the demo page.</p>';
+    '<tr><td>' + r.mode + ' / filter ' + (r.filter ? 'on' : 'off') + ' / allowlist ' + (r.allowlist ? 'on' : 'off') + '</td><td>' + r.runs + '</td><td>' + r.avg_fields_in_context + '</td><td>' + r.runs_with_leak + '</td></tr>').join('') + '</table>' : '<p class="note">No runs yet. Use the Try it page.</p>';
   const w = (await get('/api/ensemble')).weights;
   $('ens').innerHTML = Object.entries(w).map(([k, v]) => '<div class="row" style="gap:10px"><span style="width:60px">' + esc(k) + '</span><span style="display:inline-block;height:10px;width:' + Math.round(v * 220) + 'px;background:var(--lime);border-radius:2px"></span><span>' + v.toFixed(2) + '</span></div>').join('');
 }
@@ -42,12 +42,16 @@ async function audit() {
   while (tb.rows.length > 100) tb.deleteRow(-1);
 }
 
-// No server: build the same tables from the runs saved in this browser by the Demo page.
+// No server: build the same tables from the runs saved in this browser by the Try it page.
+let samples = null; // the recorded test runs, shown until this browser has runs of its own
 function localView() {
-  const rows = RunLog.all();
-  $('live').textContent = 'this browser';
+  let rows = RunLog.all();
+  const mine = rows.length > 0;
+  if (!mine && samples === null) { samples = []; fetch('assets/test_runs.json').then(r => r.json()).then(j => { samples = j.map(r => ({ id: r.run, mode: r.broker ? 'broker' : 'raw', variant: r.page, filter: r.filter, allowlist: r.allowlist, in_ctx: r.held, leaked: r.leaked, audit: [{ decision: r.refused ? 'deny' : 'allow', question: r.question, role: r.role, fields_given: r.held }] })); localView(); }).catch(() => {}); }
+  if (!mine) rows = samples || [];
+  $('live').textContent = mine ? 'this browser' : 'recorded';
   const leaks = rows.filter(r => r.leaked).length;
-  $('sum').textContent = rows.length ? rows.length + ' run(s) saved in this browser, ' + leaks + ' with a leak. Simulated data.' : 'No runs yet. Ask the assistant on the Demo page.';
+  $('sum').textContent = rows.length ? rows.length + (mine ? ' run(s) saved in this browser, ' : ' test runs we recorded, ') + leaks + ' with a leak. Simulated data.' + (mine ? '' : ' Yours will show here once you ask something.') : 'No runs yet. Ask something on the Try it page.';
   $('chain').textContent = 'The hash-chained audit table and the learned detector need the local Python server. Here the broker decisions are listed as they were made.';
   const by = {};
   rows.forEach(r => { const k = r.mode + ' / filter ' + (r.filter ? 'on' : 'off') + ' / allowlist ' + (r.allowlist ? 'on' : 'off'); (by[k] = by[k] || []).push(r); });
