@@ -12,12 +12,18 @@
 </nav>
 <div class="wrap">
   <header class="pagehead"><h1>Demo</h1><p class="lede" id="mode-note"></p></header>
-  <div class="demo">
-    <div class="panel controls">
-      <label class="h">Assistant</label>
-      <div id="chatlog" class="chatlog" aria-live="polite"></div>
+  <div class="chatwrap">
+    <div class="panel chatpanel"><h2 class="ptitle">Assistant</h2>
+            <div id="chatlog" class="chatlog" aria-live="polite"></div>
       <div class="row"><input type="text" id="chatin" placeholder="e.g. Is Priya eligible for 5 days of sick leave?" aria-label="Message the assistant"><button id="chatsend">Send</button></div>
       <div class="row sugrow"><button class="alt sugg">Is Priya eligible for 5 days of sick leave?</button><button class="alt sugg">Compare raw vs broker for Arjun's manager on the base64 page</button></div>
+    </div>
+    <div class="panel livepanel"><h2 class="ptitle">Live log <span class="tag" id="livetag">...</span></h2><div id="livefeed"></div><p class="note"><a href="log.html">Open the full log</a>. Every run the assistant makes is saved there.</p></div>
+  </div>
+    <div id="out"><div class="panel"><p class="note" style="margin:0">Ask the assistant a question above. It sets up the broker, runs it and shows the result here.</p></div></div>
+  <details class="panel" id="adv"><summary>Broker settings and question bank</summary>
+    <p class="note">The assistant fills these in for you. Open this only to set things by hand.</p>
+    <div class="controls">
       <label class="h" for="q">Question</label>
       <input type="text" id="q" value="Is Priya eligible for 5 days leave?">
       <label class="h" for="preset">Example questions</label>
@@ -51,14 +57,14 @@
       <div class="row"><button class="alt" id="clr">Clear listener log</button></div>
       <p class="note" id="lstat">Listener: checking...</p>
     </div>
-    <div id="out"><div class="panel"><p class="note" style="margin:0">Pick settings and press Run. "Before and after" runs the same question twice: no layers, then broker and filter.</p></div></div>
-  </div>
+  </details>
 
   <footer>MIT license. <a href="https://github.com/DhruvJoshi007/context-minimization-broker">Source and README on GitHub</a>.</footer>
 </div>
 <script src="broker.js"></script>
 <script src="assets/adapter-local.js"></script>
 <script src="assets/questions.js"></script>
+<script src="assets/runlog.js"></script>
 <script src="assets/ui.js"></script>
 <script src="assets/bank.js"></script>
 <script src="assets/assistant.js"></script>

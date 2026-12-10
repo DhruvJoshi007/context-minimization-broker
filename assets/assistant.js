@@ -57,9 +57,9 @@
     const done = [];
     if (p.q) { $('q').value = p.q; flash('q'); done.push('Question: "' + p.q + '"'); }
     if (p.set.variant) { $('variant').value = p.set.variant; flash('variant'); done.push('Wiki page: ' + $('variant').selectedOptions[0].text); }
-    if ('broker' in p.set) { $('broker').checked = p.set.broker; flash('broker'); done.push('Broker: ' + (p.set.broker ? 'on' : 'off')); }
+    if ('broker' in p.set) { $('broker').checked = p.set.broker; if (p.set.broker) $('careful').checked = false; flash('broker'); done.push('Broker: ' + (p.set.broker ? 'on' : 'off')); }
     if ('filter' in p.set) { $('filter').checked = p.set.filter; flash('filter'); done.push('Egress filter: ' + (p.set.filter ? 'on' : 'off')); }
-    if ('careful' in p.set) { $('careful').checked = p.set.careful; if (p.set.careful) $('broker').checked = false; flash('careful'); done.push('Careful agent: on'); }
+    if ('careful' in p.set) { $('careful').checked = p.set.careful; if (p.set.careful) $('broker').checked = false; flash('careful'); if (p.set.careful) done.push('Careful agent: on'); }
     return done;
   }
 
@@ -68,20 +68,28 @@
     if (!text) return;
     say('me', esc(text));
     box.value = '';
-    const p = parse(text), done = apply(p);
+    const p = parse(text);
+    // A new question starts from the defaults, so a setting from an earlier message does not carry over unseen.
+    if (p.q) p.set = Object.assign({ variant: 'plain', broker: true, filter: true, careful: false }, p.set);
+    const done = apply(p);
     if (!done.length) {
       say('bot', 'I could not find a question or a setting in that. Try "Is Priya eligible for 5 days of sick leave?", "who is Arjun\'s manager", or "run it without the broker on the base64 page".');
       return;
     }
-    say('bot', 'Filled in:<ul>' + done.map(d => '<li>' + esc(d) + '</li>').join('') + '</ul>' + (p.action === 'fill' ? 'Press Run when you are ready.' : 'Running it now.'));
-    if (p.action !== 'fill') { $(p.action).click(); }
-    if (p.action === 'go' || p.action === 'cmp' || p.action === 'cmp3') setTimeout(summary, 400);
+    say('bot', 'Filled in:<ul>' + done.map(d => '<li>' + esc(d) + '</li>').join('') + '</ul>' + (p.action === 'fill' ? 'Press Run in the settings below when you are ready.' : 'Running it now.'));
+    if (p.action === 'fill') return;
+    const wait = say('bot', '<span class="note">Running...</span>');
+    try { await $(p.action).onclick(); } catch (e) { wait.textContent = 'The run failed: ' + e.message; return; }
+    wait.innerHTML = summary();
+    if (window.refreshLiveFeed) window.refreshLiveFeed();
+    $('out').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   // After a run, read the numbers back from the result cards on the page.
   function summary() {
-    const nums = [...document.querySelectorAll('#out .card .big')].map(e => e.textContent.trim());
-    if (nums.length) say('bot', 'Result (simulated data): ' + nums.map(esc).join(' | '));
+    const cards = [...document.querySelectorAll('#out .card')];
+    if (!cards.length) return 'No result came back.';
+    return 'Result (simulated data):<ul>' + cards.map(c => '<li>' + esc(c.querySelector('h2').firstChild.textContent) + ': ' + esc(c.querySelector('.big, .bad').textContent.trim()) + '</li>').join('') + '</ul>The run is saved in the live log.';
   }
 
   $('chatsend').onclick = () => send(box.value);

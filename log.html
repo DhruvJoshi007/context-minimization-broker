@@ -11,7 +11,7 @@
   <a class="gh" href="https://github.com/DhruvJoshi007/context-minimization-broker">GitHub</a>
 </nav>
 <div class="wrap">
-  <header class="pagehead"><h1>Log</h1><p class="lede">Every run, every broker decision and every verdict from the learned detector, saved as it happens. This page needs the Python server, because the store is a database file on your machine.</p></header>
+  <header class="pagehead"><h1>Log</h1><p class="lede">Every run and every broker decision, saved as it happens. With the local Python server they go into a database and the learned detector is shown. On the hosted copy they are kept in this browser only.</p></header>
   <div class="panel" id="sum-panel"><h2 class="ptitle">Summary</h2><p id="sum" class="note" style="font-size:16px;color:var(--ink)">Waiting for the server.</p><p class="note" id="chain"></p></div>
   <div class="two">
     <div class="panel"><h2 class="ptitle">Learned detector</h2><div id="ens"></div><p class="note">Three learners vote on each image URL: URL shape, character n-grams, and the rule filter. Their weights move after every labelled run. Labels come from our own simulated attack.</p></div>
@@ -22,5 +22,6 @@
 
   <footer>MIT license. <a href="https://github.com/DhruvJoshi007/context-minimization-broker">Source and README on GitHub</a>.</footer>
 </div>
+<script src="assets/runlog.js"></script>
 <script src="assets/log.js"></script>
 </body></html>

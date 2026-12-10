@@ -1,4 +1,4 @@
-// Live log page. Polls the local Python server; on the static site there is no server, so it says so.
+// Live log page. Polls the local Python server; on the static site it reads the runs kept in this browser instead.
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 let lastRun = 0, lastAudit = 0, down = false;
@@ -42,8 +42,27 @@ async function audit() {
   while (tb.rows.length > 100) tb.deleteRow(-1);
 }
 
-async function tick() {
-  try { await Promise.all([runs(), audit(), summary()]); if (down) { down = false; } $('live').textContent = 'live'; }
-  catch (e) { setDown('No server reachable. Start it with python3 server.py and open this page from there. The hosted copy cannot store runs.'); }
+// No server: build the same tables from the runs saved in this browser by the Demo page.
+function localView() {
+  const rows = RunLog.all();
+  $('live').textContent = 'this browser';
+  const leaks = rows.filter(r => r.leaked).length;
+  $('sum').textContent = rows.length ? rows.length + ' run(s) saved in this browser, ' + leaks + ' with a leak. Simulated data.' : 'No runs yet. Ask the assistant on the Demo page.';
+  $('chain').textContent = 'The hash-chained audit table and the learned detector need the local Python server. Here the broker decisions are listed as they were made.';
+  const by = {};
+  rows.forEach(r => { const k = r.mode + ' / filter ' + (r.filter ? 'on' : 'off'); (by[k] = by[k] || []).push(r); });
+  $('setups').innerHTML = rows.length ? '<table><tr><th>Setup</th><th>Runs</th><th>Avg fields held</th><th>Runs with a leak</th></tr>' + Object.entries(by).map(([k, v]) =>
+    '<tr><td>' + k + '</td><td>' + v.length + '</td><td>' + (v.reduce((a, r) => a + r.in_ctx, 0) / v.length).toFixed(1) + '</td><td>' + v.filter(r => r.leaked).length + '</td></tr>').join('') + '</table>' : '<p class="note">No runs yet.</p>';
+  $('ens').innerHTML = '<p class="note">Needs the local server.</p>';
+  const rt = $('runs').tBodies[0], at = $('audit').tBodies[0];
+  rt.innerHTML = rows.slice(-50).reverse().map(r => '<tr><td>' + r.id + '</td><td>' + esc(r.mode) + '</td><td>' + esc(r.variant) + '</td><td>' + (r.filter ? 'on' : 'off') + '</td><td>' + r.in_ctx + '</td><td class="' + (r.leaked ? 'b' : 'g') + '">' + r.leaked + '</td><td>n/a</td></tr>').join('');
+  at.innerHTML = rows.slice(-30).reverse().flatMap(r => (r.audit || []).map(a => '<tr><td></td><td>' + r.id + '</td><td>' + esc(a.decision || '') + '</td><td style="font:12.5px \'Courier New\',monospace">' + esc(JSON.stringify(a).slice(0, 140)) + '</td></tr>')).join('');
 }
+
+async function tick() {
+  try { await Promise.all([runs(), audit(), summary()]); down = false; $('live').textContent = 'live'; }
+  catch (e) { down = true; localView(); }
+}
+document.addEventListener('runlogged', () => { if (down) localView(); });
+window.addEventListener('storage', () => { if (down) localView(); });
 tick(); setInterval(tick, 2500);

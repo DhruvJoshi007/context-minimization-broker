@@ -128,3 +128,9 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--ink)}
 .msg.me{margin-left:auto;border:1px solid var(--line)}.msg.bot{background:rgba(255,255,255,.06)}
 .sugrow{flex-wrap:wrap}.sugg{font-size:12px;text-align:left}
 .filled{outline:2px solid #c6f432;outline-offset:2px;transition:outline-color .3s}
+.chatwrap{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start;margin-bottom:20px}
+.chatpanel .chatlog{height:260px}
+.livepanel{max-height:420px;overflow:auto}
+.lrow{border-left:3px solid #c6f432;padding:2px 8px;margin:0 0 8px;font-size:13px;line-height:1.35}.lrow.lb{border-color:#ff6b6b}
+#adv{margin-top:20px}#adv summary{font-weight:600}
+@media(max-width:800px){.chatwrap{grid-template-columns:1fr}}

@@ -55,12 +55,18 @@ HOME = """  <header class="hero">
   </div>
 """
 
-DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mode-note"></p>') + """  <div class="demo">
-    <div class="panel controls">
-      <label class="h">Assistant</label>
-      <div id="chatlog" class="chatlog" aria-live="polite"></div>
+DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mode-note"></p>') + """  <div class="chatwrap">
+    <div class="panel chatpanel"><h2 class="ptitle">Assistant</h2>
+            <div id="chatlog" class="chatlog" aria-live="polite"></div>
       <div class="row"><input type="text" id="chatin" placeholder="e.g. Is Priya eligible for 5 days of sick leave?" aria-label="Message the assistant"><button id="chatsend">Send</button></div>
       <div class="row sugrow"><button class="alt sugg">Is Priya eligible for 5 days of sick leave?</button><button class="alt sugg">Compare raw vs broker for Arjun's manager on the base64 page</button></div>
+    </div>
+    <div class="panel livepanel"><h2 class="ptitle">Live log <span class="tag" id="livetag">...</span></h2><div id="livefeed"></div><p class="note"><a href="log.html">Open the full log</a>. Every run the assistant makes is saved there.</p></div>
+  </div>
+    <div id="out"><div class="panel"><p class="note" style="margin:0">Ask the assistant a question above. It sets up the broker, runs it and shows the result here.</p></div></div>
+  <details class="panel" id="adv"><summary>Broker settings and question bank</summary>
+    <p class="note">The assistant fills these in for you. Open this only to set things by hand.</p>
+    <div class="controls">
       <label class="h" for="q">Question</label>
       <input type="text" id="q" value="Is Priya eligible for 5 days leave?">
       <label class="h" for="preset">Example questions</label>
@@ -94,8 +100,7 @@ DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mo
       <div class="row"><button class="alt" id="clr">Clear listener log</button></div>
       <p class="note" id="lstat">Listener: checking...</p>
     </div>
-    <div id="out"><div class="panel"><p class="note" style="margin:0">Pick settings and press Run. "Before and after" runs the same question twice: no layers, then broker and filter.</p></div></div>
-  </div>
+  </details>
 """
 
 HOW = head("How it works", "Two layers. The broker decides what the agent is given. The filter checks what the agent sends out.") + """  <div class="steps">
@@ -174,7 +179,7 @@ PROOF = head("Proof", "The same question, run three ways against the same poison
   <div class="panel" id="evidence" hidden></div>
 """
 
-LOG = head("Log", "Every run, every broker decision and every verdict from the learned detector, saved as it happens. This page needs the Python server, because the store is a database file on your machine.") + """  <div class="panel" id="sum-panel"><h2 class="ptitle">Summary</h2><p id="sum" class="note" style="font-size:16px;color:var(--ink)">Waiting for the server.</p><p class="note" id="chain"></p></div>
+LOG = head("Log", "Every run and every broker decision, saved as it happens. With the local Python server they go into a database and the learned detector is shown. On the hosted copy they are kept in this browser only.") + """  <div class="panel" id="sum-panel"><h2 class="ptitle">Summary</h2><p id="sum" class="note" style="font-size:16px;color:var(--ink)">Waiting for the server.</p><p class="note" id="chain"></p></div>
   <div class="two">
     <div class="panel"><h2 class="ptitle">Learned detector</h2><div id="ens"></div><p class="note">Three learners vote on each image URL: URL shape, character n-grams, and the rule filter. Their weights move after every labelled run. Labels come from our own simulated attack.</p></div>
     <div class="panel"><h2 class="ptitle">Setups so far</h2><div id="setups"></div></div>
@@ -208,11 +213,11 @@ VIDEO = head("Video and record", "A written record of the idea, and a walkthroug
 
 PAGES = {
     "index.html": ("Home", HOME, ""),
-    "demo.html": ("Demo", DEMO, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/questions.js"></script>\n<script src="assets/ui.js"></script>\n<script src="assets/bank.js"></script>\n<script src="assets/assistant.js"></script>\n'),
+    "demo.html": ("Demo", DEMO, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/questions.js"></script>\n<script src="assets/runlog.js"></script>\n<script src="assets/ui.js"></script>\n<script src="assets/bank.js"></script>\n<script src="assets/assistant.js"></script>\n'),
     "how.html": ("How it works", HOW, ""),
     "results.html": ("Results", RESULTS, ""),
     "proof.html": ("Proof", PROOF, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/proof.js"></script>\n'),
-    "log.html": ("Log", LOG, '<script src="assets/log.js"></script>\n'),
+    "log.html": ("Log", LOG, '<script src="assets/runlog.js"></script>\n<script src="assets/log.js"></script>\n'),
     "video.html": ("Video and record", VIDEO, '<script src="assets/video.js"></script>\n'),
     "limits.html": ("Limits", LIMITS, ""),
 }
