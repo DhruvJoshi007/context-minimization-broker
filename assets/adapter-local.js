@@ -1,5 +1,5 @@
 // Browser-only adapter: runs the JavaScript port in this page. The listener is an array in memory.
-const MODE_NOTE = "This page runs the whole demo in your browser. The attacker's listener is a list in memory and nothing is sent over the network.";
+const MODE_NOTE = "Runs in your browser. Simulated data.";
 const runOne = async (mode, filter, q = $('q').value, allow = $('allow') ? $('allow').checked : false, rag = null) => { const r = BrokerLab.run(q, mode, $('variant').value, filter, allow, rag); if (typeof RunLog !== 'undefined') RunLog.add(r); return r; };
 const listenerStatus = () => { $('lstat').textContent = 'Simulated listener: ' + BrokerLab.listenerLog.length + ' request(s) logged.'; };
 const clearListener = () => { BrokerLab.clearLog(); listenerStatus(); };

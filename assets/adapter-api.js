@@ -1,5 +1,5 @@
 // Python-server adapter: runs the Python code through /api/run and reads the real listener on :9000.
-const MODE_NOTE = "This copy runs the Python code. The listener is a separate process on port 9000 and all traffic stays on this machine.";
+const MODE_NOTE = "Runs on your machine. Simulated data.";
 let realEngine = 'real';
 const api = async (path, opt) => (await fetch(path, opt)).json();
 const runOne = (mode, filter, q = $('q').value, allow = $('allow') ? $('allow').checked : false, rag = null) => api('/api/run?' + new URLSearchParams({ question: q, variant: $('variant').value, mode, filter: filter ? 'on' : 'off', allowlist: allow ? 'on' : 'off', engine: $('real').checked && !rag ? realEngine : 'scripted',

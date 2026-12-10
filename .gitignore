@@ -8,6 +8,9 @@ runs.db-journal
 ensemble_state.json
 video/walkthrough.webm
 video/walkthrough_fixed.webm
+video/flow.webm
+video/cues.json
+video/flow_cues.json
 
 # keys and passwords: never commit these
 .env

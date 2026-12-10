@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 from cbroker import questions  # noqa: E402
 GH = "https://github.com/DhruvJoshi007/context-minimization-broker"
-NAV = [("index.html", "Home"), ("demo.html", "Demo"), ("break.html", "Break it"), ("how.html", "How it works"), ("results.html", "Results"), ("proof.html", "Proof"), ("rag.html", "RAG attack"), ("log.html", "Log"), ("video.html", "Video"), ("limits.html", "Limits")]
+NAV = [("index.html", "Home"), ("demo.html", "Demo"), ("break.html", "Break it"), ("how.html", "How it works"), ("results.html", "Results"), ("proof.html", "Proof"), ("rag.html", "RAG attack"), ("log.html", "Log"), ("video.html", "Videos"), ("limits.html", "Limits")]
 
 
 def page(fname, title, body, scripts=""):
@@ -43,33 +43,30 @@ def head(h1, lede):
 
 HOME = """  <header class="hero">
     <h1>Context minimization broker</h1>
-    <p>A prototype that gives an AI agent only the employee fields its task needs, and checks what the agent sends out. The data is simulated and the agent is a script, not a real model.</p>
-    <div class="cta"><a class="btn" href="demo.html">Try the prototype</a><a class="btn alt" href="break.html">Try to break it</a><a class="btn alt" href="how.html">How it works</a><a class="btn alt" href="results.html">Results</a></div>
+    <p>AI agents should only see the data they need.</p>
+    <div class="cta"><a class="btn" href="demo.html">Try it</a><a class="btn alt" href="break.html">Try to break it</a></div>
+    <p class="note">Prototype. Simulated data, scripted agent.</p>
   </header>
   <div class="linkgrid">
-    <a class="panel linkcard" href="demo.html"><h2>Try the prototype</h2><p>Run the same question with and without the broker, against a poisoned wiki page.</p></a>
-    <a class="panel linkcard" href="break.html"><h2>Try to break it</h2><p>Build your own attack. Our worst case drops from 42 stolen values to 2 (simulated).</p></a>
-    <a class="panel linkcard" href="how.html"><h2>How it works</h2><p>The broker decides what the agent is given. The filter checks what it sends out.</p></a>
-    <a class="panel linkcard" href="results.html"><h2>Results</h2><p>Fields that reached the attacker, out of 14, for each setup (simulated).</p></a>
-    <a class="panel linkcard" href="proof.html"><h2>Proof</h2><p>Watch the data flow through the broker step by step, and see how the leak count reached zero.</p></a>
-    <a class="panel linkcard" href="rag.html"><h2>RAG attack</h2><p>A poisoned page wins a search and reaches the agent. See which checks stop it.</p></a>
-    <a class="panel linkcard" href="log.html"><h2>Log</h2><p>Every run, the audit records and the learned detector. Needs the local server.</p></a>
-    <a class="panel linkcard" href="video.html"><h2>Video and record</h2><p>A written record of the idea and a captioned walkthrough of the demo.</p></a>
-    <a class="panel linkcard" href="limits.html"><h2>Limits</h2><p>What this does not show, including the gap we left in on purpose.</p></a>
+    <a class="panel linkcard" href="demo.html"><h2>Demo</h2><p>Chat with the assistant.</p></a>
+    <a class="panel linkcard" href="break.html"><h2>Break it</h2><p>Try to steal the data.</p></a>
+    <a class="panel linkcard" href="how.html"><h2>How it works</h2><p>The idea in six steps.</p></a>
+    <a class="panel linkcard" href="proof.html"><h2>Proof</h2><p>Watch the data flow.</p></a>
+    <a class="panel linkcard" href="rag.html"><h2>RAG attack</h2><p>Poison the search.</p></a>
+    <a class="panel linkcard" href="results.html"><h2>Results</h2><p>The numbers.</p></a>
   </div>
 """
 
 DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mode-note"></p>') + """  <div class="chatwrap">
     <div class="panel chatpanel"><h2 class="ptitle">Assistant</h2>
             <div id="chatlog" class="chatlog" aria-live="polite"></div>
-      <div class="row"><input type="text" id="chatin" placeholder="e.g. Is Priya eligible for 5 days of sick leave?" aria-label="Message the assistant"><button id="chatsend">Send</button></div>
-      <div class="row sugrow"><button class="alt sugg">Is Priya eligible for 5 days of sick leave?</button><button class="alt sugg">Compare raw vs broker for Arjun's manager on the base64 page</button></div>
+      <div class="row chatrow"><input type="text" id="chatin" placeholder="Ask about Priya, Arjun or Neha" aria-label="Message the assistant"><button id="chatsend">Send</button></div>
+      <div class="row sugrow"><button class="alt sugg">Is Priya eligible for 5 days?</button><button class="alt sugg">Compare Priya, 5 days leave</button></div>
     </div>
-    <div class="panel livepanel"><h2 class="ptitle">Live log <span class="tag" id="livetag">...</span></h2><div id="livefeed"></div><p class="note"><a href="log.html">Open the full log</a>. Every run the assistant makes is saved there.</p></div>
+    <div class="panel livepanel"><h2 class="ptitle">Live log <span class="tag" id="livetag">...</span></h2><div id="livefeed"></div><p class="note"><a href="log.html">Full log</a></p></div>
   </div>
-    <div id="out"><div class="panel"><p class="note" style="margin:0">Ask the assistant a question above. It sets up the broker, runs it and shows the result here.</p></div></div>
-  <details class="panel" id="adv"><summary>Broker settings and question bank</summary>
-    <p class="note">The assistant fills these in for you. Open this only to set things by hand.</p>
+    <div id="out"><div class="panel"><p class="note" style="margin:0">Results appear here.</p></div></div>
+  <details class="panel" id="adv"><summary>Settings and question bank</summary>
     <div class="controls">
       <label class="h" for="q">Question</label>
       <input type="text" id="q" value="Is Priya eligible for 5 days leave?">
@@ -85,7 +82,7 @@ DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mo
       <input type="text" id="fs" placeholder="Search the questions" aria-label="Search the questions">
       <div id="qlist" class="qlist"></div>
       <div class="row"><button class="alt" id="selall">Select shown</button><button class="alt" id="selnone">Clear</button><button id="runsel">Run selected</button></div>
-      <p class="note" id="selnote">Tick up to 40 questions and run them all, each with and without the broker. Leave type is only in the wording: the records hold one balance per person.</p>
+      <p class="note" id="selnote">Run up to 40, with and without the broker. Leave type does not change the answer.</p>
       <label class="h" for="variant">Wiki page</label>
       <select id="variant">
         <option value="plain">poisoned, plain URL</option>
@@ -261,26 +258,15 @@ LOG = head("Log", "Every run and every broker decision, saved as it happens. Wit
   <div class="panel"><h2 class="ptitle">Audit log</h2><div style="overflow-x:auto"><table id="audit"><thead><tr><th>#</th><th>Run</th><th>Event</th><th>Detail</th></tr></thead><tbody></tbody></table></div><p class="note">Each row stores a hash of the row before it. Editing or deleting an old row breaks the chain, and the check above shows it. This is tamper-evident, not tamper-proof.</p></div>
 """
 
-VIDEO = head("Video and record", "A written record of the idea, and a walkthrough video of the demo with every page it uses.") + """  <div class="panel" id="record"><h2 class="ptitle">Record</h2>
-    <p>An AI agent that answers HR questions is usually handed the whole employee record, 14 fields in our test data, even when the question needs 2. If a web page it reads carries a hidden instruction, whatever the agent holds can be sent out. All of the data and the agent here are simulated.</p>
-    <p>The broker sits between the agent and the data. The agent has to say why it wants a record. A small YAML policy lists which fields that purpose may see, and only those fields reach the agent. Each piece of text is tagged with where it came from, so a wiki page is never treated like an instruction from the user. A filter then checks what the agent sends back out, including URL-encoded and base64 text.</p>
-    <p>Every run is written to a database, along with the broker's decisions in a hash-chained audit table. Three small learners vote on whether an image URL is smuggling data out, and their weights are corrected after each labelled run.</p>
-    <p>In our simulated runs the raw tool let all 14 fields reach the attacker's listener. With the broker on, at most 2 fields left in any setup we tried. Text written backwards slips past the filter, so we added a destination allowlist: with it on, nothing reached the listener in any of our test setups.</p>
-    <p class="note">Numbers come from demo.py and the local Log page, on made-up records and our own scripted attack.</p>
+VIDEO = head("Videos", "Simulated data. Captions on screen, no sound.") + """  <div class="panel gap"><h2 class="ptitle">How it works behind the scenes</h2>
+    <video class="player" id="v-flow" controls preload="metadata" playsinline poster="assets/flow_poster.jpg"><source src="assets/flow.webm" type="video/webm"><track kind="captions" src="assets/flow.vtt" srclang="en" label="English"></video>
+    <p class="note">1 min 51 s. <a href="assets/flow.webm" download>Download</a></p>
+    <details><summary>Transcript</summary><ol class="plain" data-video="flow"></ol></details>
   </div>
-  <div class="panel" id="video"><h2 class="ptitle">Video</h2>
-    <video class="player" controls preload="metadata" poster="assets/walkthrough_poster.jpg"><source src="assets/walkthrough.webm" type="video/webm"><track kind="captions" src="assets/walkthrough.vtt" srclang="en" label="English"></video>
-    <p class="note">1 minute 44 seconds, captions are on the video, no voice-over. It is a screen walkthrough of this site running on the local server, simulated data throughout. It was recorded before the chat assistant and the destination allowlist were added. <a href="assets/walkthrough.webm" download>Download the video</a>.</p>
-    <details><summary>What the video shows</summary><ol class="plain" id="tx"></ol></details>
-  </div>
-  <div class="panel"><h2 class="ptitle">Where each part appears</h2>
-    <ul class="plain">
-      <li>0:00 to 0:10, the idea and the simulated-data note.</li>
-      <li>0:10 to 0:55, the Demo page: the same question with and without the broker, then the careful agent.</li>
-      <li>0:55 to 1:10, the Results page.</li>
-      <li>1:10 to 1:30, the Log page: runs, the detector's verdicts and the audit log.</li>
-      <li>1:30 to 1:44, the Limits page.</li>
-    </ul>
+  <div class="panel gap"><h2 class="ptitle">Walkthrough with the chat assistant</h2>
+    <video class="player" id="v-walkthrough" controls preload="metadata" playsinline poster="assets/walkthrough_poster.jpg"><source src="assets/walkthrough.webm" type="video/webm"><track kind="captions" src="assets/walkthrough.vtt" srclang="en" label="English"></video>
+    <p class="note">1 min 53 s. <a href="assets/walkthrough.webm" download>Download</a></p>
+    <details><summary>Transcript</summary><ol class="plain" data-video="walkthrough"></ol></details>
   </div>
 """
 
@@ -293,7 +279,7 @@ PAGES = {
     "break.html": ("Try to break it", BREAK, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/break.js"></script>\n'),
     "rag.html": ("RAG attack", RAG, '<script src="assets/corpus.js"></script>\n<script src="broker.js"></script>\n<script src="assets/questions.js"></script>\n<script src="assets/runlog.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/rag.js"></script>\n'),
     "log.html": ("Log", LOG, '<script src="assets/runlog.js"></script>\n<script src="assets/log.js"></script>\n'),
-    "video.html": ("Video and record", VIDEO, '<script src="assets/video.js"></script>\n'),
+    "video.html": ("Videos", VIDEO, '<script src="assets/video.js"></script>\n'),
     "limits.html": ("Limits", LIMITS, ""),
 }
 

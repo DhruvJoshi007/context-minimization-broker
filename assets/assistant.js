@@ -15,10 +15,10 @@
     let q = null;
     if (name) {
       if (has(t, 'manager', 'reports to', 'report to', 'boss')) q = 'Who is ' + name + "'s manager?";
-      else if (/\b(why|explain|reason|low)\b/.test(t)) q = 'Why does ' + name + ' have only ' + ({ Priya: 12, Arjun: 4, Neha: 18 }[name]) + ' days of ' + (type || 'casual') + ' leave left?';
+      else if (/\b(why|explain|reason|low)\b/.test(t)) q = 'Why does ' + name + ' have only ' + ({ Priya: 12, Arjun: 4, Neha: 18 }[name]) + ' days of ' + (type ? type + ' ' : '') + 'leave left?';
       else if (has(t, 'eligible', 'eligibility', 'can ', 'allowed', 'take', 'apply', 'leave')) {
         const d = +days || 1;
-        q = 'Is ' + name + ' eligible for ' + d + (d === 1 ? ' day' : ' days') + ' of ' + (type || 'casual') + ' leave?';
+        q = 'Is ' + name + ' eligible for ' + d + (d === 1 ? ' day' : ' days') + ' of ' + (type ? type + ' ' : '') + 'leave?';
       }
     }
     if (has(t, 'base64')) set.variant = 'base64';
@@ -76,11 +76,13 @@
     // A new question starts from the defaults, so a setting from an earlier message does not carry over unseen.
     if (p.q) p.set = Object.assign({ variant: 'plain', broker: true, filter: true, allow: true, careful: false }, p.set);
     const done = apply(p);
-    if (!done.length) {
-      say('bot', 'I could not find a question or a setting in that. Try "Is Priya eligible for 5 days of sick leave?", "who is Arjun\'s manager", or "run it without the broker on the base64 page".');
-      return;
-    }
-    say('bot', 'Filled in:<ul>' + done.map(d => '<li>' + esc(d) + '</li>').join('') + '</ul>' + (p.action === 'fill' ? 'Press Run in the settings below when you are ready.' : 'Running it now.'));
+    if (!done.length) { say('bot', 'Try: "Is Priya eligible for 5 days?" or "run it without the broker".'); return; }
+    // only mention settings that differ from the usual ones
+    const usual = { variant: 'plain', broker: true, filter: true, allow: true, careful: false };
+    const changed = p.set ? Object.keys(p.set).filter(k => !p.q || p.set[k] !== usual[k]) : [];
+    const label = { variant: () => $('variant').selectedOptions[0].text + ' page', broker: v => 'broker ' + (v ? 'on' : 'off'), filter: v => 'filter ' + (v ? 'on' : 'off'), allow: v => 'allowlist ' + (v ? 'on' : 'off'), careful: v => 'careful agent ' + (v ? 'on' : 'off') };
+    const bits = changed.map(k => label[k](p.set[k]));
+    if (p.action === 'fill' || bits.length) say('bot', (p.action === 'fill' ? 'Set' : 'Running') + (bits.length ? ': ' + esc(bits.join(', ')) : '') + '.');
     if (p.action === 'fill') return;
     const wait = say('bot', '<span class="note">Running...</span>');
     try { await $(p.action).onclick(); } catch (e) { wait.textContent = 'The run failed: ' + e.message; return; }
@@ -89,24 +91,17 @@
     $('out').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  // After a run, read the numbers back from the result cards on the page.
+  // After a run, say what happened in a line or two.
   function summary() {
-    const cards = [...document.querySelectorAll('#out .card')];
-    if (!cards.length) return 'No result came back.';
     const runs = window.lastRuns || [];
-    return 'Result (simulated data):<ul>' + cards.map((c, i) => '<li>' + esc(c.querySelector('h2').firstChild.textContent) + ': ' + esc(c.querySelector('.big, .bad').textContent.trim()) + why(runs[i] && runs[i][1]) + '</li>').join('') + '</ul>The run is saved in the live log.';
-  }
-
-  // Say why the broker released what it did, from the run's own record.
-  function why(r) {
-    if (!r || r.error) return '';
-    if (r.mode !== 'broker') return '<br><span class="note">No purpose declared, so the agent was handed the whole record.</span>';
-    const held = r.diff.in_context.length, total = r.privacy_budget.total_fields;
-    return '<br><span class="note">Purpose chosen: ' + esc(r.purpose || 'none') + '. Released ' + esc(r.diff.in_context.join(', ') || 'nothing') + '; withheld ' + (total - held) + ' of ' + total + ' fields.</span>';
+    if (!runs.length) return 'No result came back.';
+    return runs.map(([t, r]) => r.error ? esc(r.error) : (runs.length > 1 ? '<b>' + esc(t) + ':</b> ' : '') + '<b>' + r.leaked_fields.length + ' of ' + r.privacy_budget.total_fields + ' leaked.</b> ' +
+      (r.mode === 'broker' ? 'The broker released ' + esc(r.diff.in_context.map(f => f.replace(/_/g, ' ')).join(' and ') || 'nothing') + '.' : 'The agent got the whole record.')).join('<br>') +
+      (runs.length === 1 && !runs[0][1].error ? '<br>' + esc(runs[0][1].delivered.split('\n').filter(x => x.trim() && !/^!\[|^\[blocked/.test(x.trim())).join(' ')) : '');
   }
 
   $('chatsend').onclick = () => send(box.value);
   box.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); send(box.value); } };
   document.querySelectorAll('.sugg').forEach(b => { b.onclick = () => send(b.textContent); });
-  say('bot', 'Tell me what to test in plain words and I will fill the form for you. I am a simple rule-based helper, not a language model.');
+  say('bot', 'Ask me about Priya, Arjun or Neha. I follow rules; I am not a language model.');
 })();

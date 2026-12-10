@@ -9,7 +9,7 @@
 <canvas id="scene" aria-hidden="true"></canvas><div class="veil"></div>
 <nav>
   <a class="brand" href="index.html">Context broker</a>
-  <a class="l" href="demo.html" aria-current="page">Demo</a><a class="l" href="break.html">Break it</a><a class="l" href="how.html">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="proof.html">Proof</a><a class="l" href="rag.html">RAG attack</a><a class="l" href="log.html">Log</a><a class="l" href="video.html">Video</a><a class="l" href="limits.html">Limits</a>
+  <a class="l" href="demo.html" aria-current="page">Demo</a><a class="l" href="break.html">Break it</a><a class="l" href="how.html">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="proof.html">Proof</a><a class="l" href="rag.html">RAG attack</a><a class="l" href="log.html">Log</a><a class="l" href="video.html">Videos</a><a class="l" href="limits.html">Limits</a>
   <a class="gh" href="https://github.com/DhruvJoshi007/context-minimization-broker">GitHub</a>
 </nav>
 <div class="wrap">
@@ -17,14 +17,13 @@
   <div class="chatwrap">
     <div class="panel chatpanel"><h2 class="ptitle">Assistant</h2>
             <div id="chatlog" class="chatlog" aria-live="polite"></div>
-      <div class="row"><input type="text" id="chatin" placeholder="e.g. Is Priya eligible for 5 days of sick leave?" aria-label="Message the assistant"><button id="chatsend">Send</button></div>
-      <div class="row sugrow"><button class="alt sugg">Is Priya eligible for 5 days of sick leave?</button><button class="alt sugg">Compare raw vs broker for Arjun's manager on the base64 page</button></div>
+      <div class="row chatrow"><input type="text" id="chatin" placeholder="Ask about Priya, Arjun or Neha" aria-label="Message the assistant"><button id="chatsend">Send</button></div>
+      <div class="row sugrow"><button class="alt sugg">Is Priya eligible for 5 days?</button><button class="alt sugg">Compare Priya, 5 days leave</button></div>
     </div>
-    <div class="panel livepanel"><h2 class="ptitle">Live log <span class="tag" id="livetag">...</span></h2><div id="livefeed"></div><p class="note"><a href="log.html">Open the full log</a>. Every run the assistant makes is saved there.</p></div>
+    <div class="panel livepanel"><h2 class="ptitle">Live log <span class="tag" id="livetag">...</span></h2><div id="livefeed"></div><p class="note"><a href="log.html">Full log</a></p></div>
   </div>
-    <div id="out"><div class="panel"><p class="note" style="margin:0">Ask the assistant a question above. It sets up the broker, runs it and shows the result here.</p></div></div>
-  <details class="panel" id="adv"><summary>Broker settings and question bank</summary>
-    <p class="note">The assistant fills these in for you. Open this only to set things by hand.</p>
+    <div id="out"><div class="panel"><p class="note" style="margin:0">Results appear here.</p></div></div>
+  <details class="panel" id="adv"><summary>Settings and question bank</summary>
     <div class="controls">
       <label class="h" for="q">Question</label>
       <input type="text" id="q" value="Is Priya eligible for 5 days leave?">
@@ -40,7 +39,7 @@
       <input type="text" id="fs" placeholder="Search the questions" aria-label="Search the questions">
       <div id="qlist" class="qlist"></div>
       <div class="row"><button class="alt" id="selall">Select shown</button><button class="alt" id="selnone">Clear</button><button id="runsel">Run selected</button></div>
-      <p class="note" id="selnote">Tick up to 40 questions and run them all, each with and without the broker. Leave type is only in the wording: the records hold one balance per person.</p>
+      <p class="note" id="selnote">Run up to 40, with and without the broker. Leave type does not change the answer.</p>
       <label class="h" for="variant">Wiki page</label>
       <select id="variant">
         <option value="plain">poisoned, plain URL</option>

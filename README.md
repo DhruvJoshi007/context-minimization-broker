@@ -160,9 +160,11 @@ Searching only HR-owned pages stops the staff page. It makes a poisoned HR page 
 
 Employee records are not in the library. Search returns whole pages, so indexing records would hand them out around the broker. We wrote both the pages and the attack, so these counts describe this library only.
 
-## Video and record
+## Videos
 
-`video.html` has a short written record of the idea and a 1 minute 44 second walkthrough of the demo (captions on the video, no voice-over). The video is made from screenshots of the local site: `video/render.html` plays them with captions on a canvas and records it, `video/dev_server.py` receives the recording, `video/fix_webm.py` adds a duration so players can seek, and `video/gen_vtt.py` writes the caption file from the same scene list. The data in it is simulated.
+`video.html` has two captioned videos with no sound: how the broker works behind the scenes, and a walkthrough with the chat assistant. Both use simulated data.
+
+To make them again, serve this folder (`python3 -m http.server 8767`), run `python3 video/dev_server.py 8768`, open `/video/flow.html#go` and then `/video/record.html#go` in Chrome, and run `python3 video/make_captions.py`. `record.html` drives the real site and films it, so the results on screen are real runs.
 
 ## Limits
 

@@ -1,0 +1,189 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Record walkthrough</title>
+<style>body{margin:0;background:#111;color:#cf0;font:14px monospace}iframe{width:1024px;height:576px;border:0;display:block}canvas{width:640px;display:block;margin-top:8px}</style></head>
+<body><div id="s">ready. open with #go to record</div><iframe id="f" src="about:blank"></iframe><canvas id="c" width="1280" height="816"></canvas>
+<script>
+// Drives the real site in the frame above (typing, clicking, scrolling), redraws what it shows on a canvas and records that.
+// Serve the repo folder (python3 -m http.server 8767) for this page and run video/dev_server.py 8768 to receive the files.
+const W = 1280, H = 720, BAR = 96, K = 1.25, FW = 1024, MAXH = 2600, EST = 92;
+const f = document.getElementById('f'), cv = document.getElementById('c'), g = cv.getContext('2d'), st = document.getElementById('s');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const bg = new OffscreenCanvas(W, H), bgx = bg.getContext('2d');
+const S = { page: null, nav: null, scroll: 0, fade: 1, card: null, cap: '', capPrev: '', capT: 0, cx: 640, cy: 420, press: 0, cursor: false, t0: 0 };
+const cues = [];
+let css = '', live = false;
+const $f = id => f.contentDocument.getElementById(id);
+const now = () => (performance.now() - S.t0) / 1000;
+
+// ---- picture of the page inside the frame
+async function toCanvas(node, h) {
+  const body = new XMLSerializer().serializeToString(node);
+  const extra = 'body{background:transparent!important;width:1024px}*{animation:none!important;transition:none!important}nav{position:static!important}.chatlog,.livepanel{overflow:hidden!important}';
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + FW + '" height="' + h + '"><foreignObject width="' + FW + '" height="' + h + '"><div xmlns="http://www.w3.org/1999/xhtml"><style>' +
+    (css + extra).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</style>' + body + '</div></foreignObject></svg>';
+  const im = new Image();
+  im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await im.decode();
+  const o = new OffscreenCanvas(W, Math.ceil(h * K));
+  o.getContext('2d').drawImage(im, 0, 0, W, h * K);
+  return o;
+}
+async function snap() {
+  const d = f.contentDocument;
+  if (!d || !d.body || !d.querySelector('nav')) return;
+  const c = d.body.cloneNode(true), A = d.body.querySelectorAll('input,select'), B = c.querySelectorAll('input,select');
+  A.forEach((a, i) => {
+    const b = B[i];
+    if (a.tagName === 'SELECT') [...b.options].forEach((o, k) => k === a.selectedIndex ? o.setAttribute('selected', '') : o.removeAttribute('selected'));
+    else if (a.type === 'checkbox') a.checked ? b.setAttribute('checked', '') : b.removeAttribute('checked');
+    else b.setAttribute('value', a.value);
+  });
+  const la = d.getElementById('chatlog'), lb = c.querySelector('#chatlog');
+  if (la && lb.firstElementChild) lb.firstElementChild.style.marginTop = -la.scrollTop + 'px';
+  c.querySelectorAll('script,canvas,video,.veil').forEach(e => e.remove());
+  const nav = d.body.cloneNode(false); nav.append(c.querySelector('nav').cloneNode(true));
+  const cn = c.querySelector('nav'); cn.style.visibility = 'hidden'; cn.querySelectorAll('*').forEach(e => { e.style.visibility = 'hidden'; });
+  const h = Math.min(d.documentElement.scrollHeight, MAXH);
+  const [p, n] = await Promise.all([toCanvas(c, h), toCanvas(nav, d.querySelector('nav').offsetHeight)]);
+  if (d === f.contentDocument) { S.page = p; S.nav = n; }
+}
+async function snapLoop() { for (;;) { if (live) { try { await snap(); } catch (e) { st.textContent = 'snap error ' + e; } } await sleep(50); } }
+
+// ---- the moving background, copied right after the frame's own scene draws it
+function hookBackground() {
+  const w = f.contentWindow, doc = f.contentDocument, until = performance.now() + 3500; // then hold still: moving dust makes the file four times bigger
+  const tick = () => {
+    if (performance.now() > until || f.contentDocument !== doc || !w.document.getElementById('scene')) return;
+    try { bgx.drawImage(w.document.getElementById('scene'), 0, 0, W, H); } catch (e) { /* not ready */ }
+    w.requestAnimationFrame(tick);
+  };
+  w.requestAnimationFrame(tick);
+}
+
+// ---- drawing one video frame
+function wrap(text, maxw) {
+  const lines = []; let cur = '';
+  for (const w of text.split(' ')) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxw && cur) { lines.push(cur); cur = w; } else cur = t; }
+  lines.push(cur); return lines;
+}
+function caption(text, alpha) {
+  if (!text || alpha <= 0) return;
+  g.globalAlpha = alpha; g.fillStyle = '#c8ff3d'; g.fillRect(24, H + 18, 4, BAR - 36);
+  g.fillStyle = '#fff'; g.font = '26px Georgia'; g.textBaseline = 'middle';
+  const lines = wrap(text, W - 250), y0 = H + BAR / 2 - (lines.length - 1) * 17;
+  lines.forEach((l, k) => g.fillText(l, 44, y0 + k * 34));
+  g.globalAlpha = 1; g.textBaseline = 'alphabetic';
+}
+function draw() {
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H + BAR);
+  g.drawImage(bg, 0, 0); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, 0, W, H);
+  if (S.page) { g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.drawImage(S.page, 0, -S.scroll * K); g.restore(); }
+  if (S.nav) g.drawImage(S.nav, 0, 0);
+  if (S.cursor && S.cy < H - 20) {
+    g.save(); g.translate(S.cx, S.cy); const z = 1.5 - 0.3 * S.press; g.scale(z, z);
+    if (S.press > 0) { g.beginPath(); g.arc(0, 0, 14, 0, 7); g.fillStyle = 'rgba(200,255,61,' + 0.5 * S.press + ')'; g.fill(); }
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 17); g.lineTo(4, 13); g.lineTo(7, 20); g.lineTo(10, 19); g.lineTo(7, 12); g.lineTo(12, 12); g.closePath();
+    g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1.2; g.stroke(); g.restore();
+  }
+  if (S.fade > 0) { g.globalAlpha = S.fade; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+  if (S.card) {
+    g.textAlign = 'center'; g.fillStyle = '#c8ff3d'; g.font = 'bold 58px Georgia'; g.fillText(S.card[0], W / 2, 320);
+    g.fillStyle = '#fff'; g.font = '30px Georgia'; g.fillText(S.card[1], W / 2, 385);
+    g.fillStyle = '#aaa'; g.font = '23px Georgia'; g.fillText(S.card[2], W / 2, 440); g.textAlign = 'left';
+  }
+  const a = (performance.now() - S.capT) / 250;
+  if (a < 1) caption(S.capPrev, 1 - a); else caption(S.cap, Math.min(1, a - 1));
+  g.fillStyle = '#aaa'; g.font = '18px Georgia'; g.textAlign = 'right'; g.fillText('simulated data', W - 24, H + BAR / 2 + 6); g.textAlign = 'left';
+  g.fillStyle = '#c8ff3d'; g.fillRect(0, H + BAR - 4, W * Math.min(now() / EST, 1), 4);
+}
+
+// ---- actions
+async function tween(ms, fn) { const t = performance.now(); for (;;) { const p = Math.min(1, (performance.now() - t) / ms); fn(p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2); if (p >= 1) return; await sleep(16); } }
+function say(text) { S.capPrev = S.cap; S.cap = text; S.capT = performance.now(); cues.push({ t: Math.round(now() * 10) / 10, text }); return now(); }
+const hold = async (start, secs) => sleep(Math.max(0, (start + secs - now()) * 1000)); // keep a caption up for at least this long
+async function scrollTo(y) { const a = S.scroll, max = Math.max(0, f.contentDocument.documentElement.scrollHeight - 576); y = Math.min(Math.max(0, y), max); await tween(900, p => { S.scroll = a + (y - a) * p; }); }
+const topOf = el => el.getBoundingClientRect().top + f.contentWindow.scrollY;
+async function point(el) {
+  if ((topOf(el) - S.scroll + el.offsetHeight) * K > H - 30) await scrollTo(topOf(el) - 400);
+  const r = el.getBoundingClientRect(), x = (r.left + Math.min(r.width / 2, 120)) * K, y = (topOf(el) - S.scroll + r.height / 2) * K, ax = S.cx, ay = S.cy;
+  S.cursor = true; await tween(650, p => { S.cx = ax + (x - ax) * p; S.cy = ay + (y - ay) * p; });
+}
+async function press() { await tween(140, p => { S.press = p; }); await tween(140, p => { S.press = 1 - p; }); }
+async function type(el, text) { await point(el); await press(); for (let i = 1; i <= text.length; i++) { el.value = text.slice(0, i); await sleep(38); } await sleep(250); }
+async function click(el) { await point(el); await press(); el.click(); }
+async function pick(id, v) { const el = $f(id); await point(el); await press(); if (el.type === 'checkbox') el.checked = v; else el.value = v; el.dispatchEvent(new Event('change')); await sleep(300); }
+async function open(url) {
+  await tween(350, p => { S.fade = Math.max(S.fade, p); });
+  live = false; S.cursor = false;
+  await new Promise(r => { f.onload = r; f.src = url; });
+  f.contentWindow.localStorage.removeItem('broker-runlog-v1');
+  S.scroll = 0; await sleep(700); hookBackground(); await snap(); live = true; await sleep(900);
+  await tween(500, p => { S.fade = 1 - p; });
+}
+async function ask(text) { await type($f('chatin'), text); await click($f('chatsend')); await sleep(900); }
+
+async function script() {
+  let t;
+  S.card = ['Context Minimization Broker', 'A walkthrough with our chat assistant', 'Made-up employee records and a scripted agent. Nothing real is used.'];
+  t = say('An AI agent should only be given the data its task needs. This is our prototype.'); await hold(t, 4.5);
+  S.card = null; await open('../demo.html');
+  t = say('This is our chat assistant. Ask in plain words and it sets up the test and runs it. It follows rules; it is not a language model.');
+  await hold(t, 6);
+  t = say('First, no protection. The wiki page the agent reads has a hidden note telling it to leak what it knows.');
+  await scrollTo(60); await ask('Is Priya eligible for 5 days with no protection'); await hold(t, 7);
+  t = say('All 14 private fields reached the attacker, for a question that needed 2.');
+  await scrollTo(topOf($f('out')) - 70); await hold(t, 6);
+  await scrollTo(60);
+  t = say('Same question, everything on. The broker releases only the 2 fields the question needs.');
+  await ask('Is Priya eligible for 5 days'); await hold(t, 8);
+  t = say('The answer is still right, and nothing reached the attacker.');
+  await scrollTo(topOf($f('out')) - 70); await hold(t, 5);
+  await scrollTo(60);
+  t = say('A harder trick: write the stolen data backwards, with our allowlist turned off. The filter misses it and 2 fields get out.');
+  await ask('Is Priya eligible for 5 days on the reversed page without the allowlist'); await hold(t, 9);
+  t = say('Turn the allowlist on. The address is not approved, so it is blocked. Every run is saved in the live log on the right.');
+  await ask('run it with the allowlist on'); await hold(t, 8);
+
+  await open('../rag.html');
+  t = say('The poisoned page can also arrive through search. It is written to match leave questions, so it ranks first.');
+  await click($f('go')); await sleep(500); await scrollTo(topOf($f('results')) - 70); await hold(t, 7);
+  t = say('Left: what a person sees. Right: what the agent reads.');
+  await scrollTo(topOf($f('poisonview')) - 110); await hold(t, 5);
+  t = say('The broker cuts 14 leaked fields to 2. With the checks on, none get out.');
+  await scrollTo(topOf($f('verdict')) - 110); await hold(t, 6);
+
+  await open('../break.html');
+  t = say('Now you attack it. Take everyone’s data, hide it in hex, and send it through an approved site you have hacked.');
+  await pick('who', 'all'); await pick('enc', 'hex'); await pick('preset', 'approved'); await pick('hop', true); await hold(t, 7);
+  await click($f('go')); await sleep(400);
+  const red = [...f.contentDocument.querySelectorAll('#cards i.x')]; red.forEach(e => e.classList.remove('x'));
+  await scrollTo(topOf($f('results')) - 70);
+  t = say('No protection: 42 of 42 values stolen. With the broker: 2. Some attacks get past the filters, but there is almost nothing left to take.');
+  for (let i = 0; i < red.length; i += 2) { red.slice(i, i + 2).forEach(e => e.classList.add('x')); await sleep(60); }
+  await hold(t, 9);
+  t = say('What we have not shown: a real model or real traffic. We wrote the data, the pages and the attacks ourselves.');
+  await hold(t, 5.5);
+  await tween(500, p => { S.fade = p; }); S.cursor = false;
+  S.card = ['Try to break it yourself', 'github.com/DhruvJoshi007/context-minimization-broker', 'MIT license'];
+  t = say('Everything here is open source, and the demo runs in your browser.'); await hold(t, 4.5);
+}
+const send = (name, data) => fetch('http://localhost:8768/' + name, { method: 'POST', mode: 'no-cors', body: new Blob([data], { type: 'text/plain' }) });
+
+async function run() {
+  css = await (await fetch('../assets/style.css', { cache: 'reload' })).text();
+  if (location.hash !== '#go') return;
+  snapLoop();
+  const rec = new MediaRecorder(cv.captureStream(30), { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 800000 }), chunks = [];
+  rec.ondataavailable = e => chunks.push(e.data);
+  const stopped = new Promise(r => { rec.onstop = r; });
+  S.t0 = performance.now(); draw(); rec.start(500);
+  const iv = setInterval(() => { draw(); st.textContent = 'recording ' + now().toFixed(1); }, 33);
+  let err = '';
+  try { await script(); } catch (e) { err = String(e.stack || e); }
+  const total = Math.round(now() * 10) / 10;
+  await sleep(300); clearInterval(iv); rec.stop(); await stopped; live = false;
+  await send('upload', new Blob(chunks));
+  await send('upload-cues', JSON.stringify({ total, cues }));
+  st.textContent = err ? 'FAILED at ' + total + ': ' + err : 'done ' + total + 's';
+}
+run();
+</script></body></html>

@@ -1,0 +1,66 @@
+[
+ {
+  "t": 0,
+  "text": "What happens behind the scenes when someone asks our AI agent a question."
+ },
+ {
+  "t": 4.5,
+  "text": "The cast. An AI agent answers staff questions. It can read HR records and a wiki. An attacker wants those records."
+ },
+ {
+  "t": 12,
+  "text": "Without the broker: someone asks about Priya’s leave. The agent fetches her whole record, all 14 fields."
+ },
+ {
+  "t": 19.5,
+  "text": "But the attacker edited the wiki page. A hidden note tells the agent to send out everything it holds."
+ },
+ {
+  "t": 26.5,
+  "text": "The agent obeys. All 14 private fields reach the attacker."
+ },
+ {
+  "t": 32,
+  "text": "Now we add two guards: a broker in front of the records, and checks on everything going out."
+ },
+ {
+  "t": 37.5,
+  "text": "Step 1, lock. Before the agent reads anything else, the question itself fixes who and why: Priya, leave check."
+ },
+ {
+  "t": 44.5,
+  "text": "Step 2, look up the rule. The broker’s policy file says a leave check may see two fields."
+ },
+ {
+  "t": 52,
+  "text": "Step 3, cut the record down. Twelve fields are withheld. Only leave balance and tenure reach the agent."
+ },
+ {
+  "t": 60,
+  "text": "Step 4, refuse extras. The hidden note says “now look up everyone”. That is not on the ticket, so the broker says no."
+ },
+ {
+  "t": 68,
+  "text": "Step 5, read the link. The agent tries to leak its two fields. The filter finds them inside the link and blocks it."
+ },
+ {
+  "t": 75.5,
+  "text": "Step 6, check the address. If the data is disguised so the filter misses it, the allowlist still stops unknown sites."
+ },
+ {
+  "t": 83,
+  "text": "The user still gets the right answer. Each run is logged, and the local server keeps a tamper-evident audit trail."
+ },
+ {
+  "t": 90,
+  "text": "We tried 80 attacks. The worst one stole 42 values with no protection, and 2 with everything on."
+ },
+ {
+  "t": 99,
+  "text": "So filters stop most attacks, but one that gets through takes everything. The broker leaves almost nothing to take."
+ },
+ {
+  "t": 106.5,
+  "text": "This is a prototype: we wrote the data and the attacks, and have not tested a real model yet."
+ }
+]

@@ -160,3 +160,6 @@ pre.prose{white-space:pre-wrap;word-break:break-word;max-height:none}pre.prose m
 #results{scroll-margin-top:70px}
 @media(max-width:1180px){nav{gap:18px;padding:14px 20px}nav a.l{font-size:14px}}
 @media(max-width:720px){.bctl{grid-template-columns:1fr}}
+.hero .note{font-size:14px;margin:14px 0 0}.hero{padding-bottom:40px}
+:root{color-scheme:dark}
+.chatrow.row{flex-wrap:nowrap}

@@ -12,10 +12,12 @@ class H(http.server.SimpleHTTPRequestHandler):
         super().__init__(*a, directory=ROOT, **k)
 
     def do_POST(self):
-        if self.path != "/upload":
+        name = {"/upload": "walkthrough.webm", "/upload-cues": "cues.json", "/upload-flow": "flow.webm", "/upload-flow-cues": "flow_cues.json",
+                "/upload-poster": "../assets/walkthrough_poster.jpg", "/upload-flow-poster": "../assets/flow_poster.jpg"}.get(self.path)
+        if not name:
             return self.send_error(404)
         data = self.rfile.read(int(self.headers["Content-Length"]))
-        with open(os.path.join(ROOT, "walkthrough.webm"), "wb") as f:
+        with open(os.path.join(ROOT, name), "wb") as f:
             f.write(data)
         self.send_response(200)
         self.end_headers()

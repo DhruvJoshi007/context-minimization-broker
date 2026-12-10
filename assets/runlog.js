@@ -27,9 +27,8 @@ const RunLog = (() => {
   }
   async function refresh() {
     const { src, rows: rs } = await rows();
-    document.getElementById('livetag').textContent = src === 'server' ? 'saved on server' : 'saved in this browser';
-    feed.innerHTML = rs.length ? rs.map(r => '<div class="lrow ' + (r.leaked ? 'lb' : 'lg') + '"><b>#' + r.id + '</b> ' + esc(r.mode) + ' / filter ' + (r.filter ? 'on' : 'off') + ' / allowlist ' + (r.allowlist ? 'on' : 'off') + ' / ' + esc(r.variant) +
-      '<br>' + (r.q || r.question ? esc(r.q || r.question) + '<br>' : '') + r.in_ctx + ' fields held, <b>' + r.leaked + ' leaked</b></div>').join('') : '<p class="note">No runs yet. Ask the assistant something.</p>';
+    document.getElementById('livetag').textContent = src === 'server' ? 'on server' : 'in this browser';
+    feed.innerHTML = rs.length ? rs.map(r => '<div class="lrow ' + (r.leaked ? 'lb' : 'lg') + '"><b>#' + r.id + ' ' + r.leaked + ' leaked</b>, ' + esc(r.mode) + (r.q || r.question ? '<br>' + esc(r.q || r.question) : '') + '</div>').join('') : '<p class="note">No runs yet.</p>';
   }
   window.refreshLiveFeed = refresh;
   document.addEventListener('runlogged', refresh);
