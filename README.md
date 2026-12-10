@@ -87,12 +87,36 @@ The scripted agent is predictable, which is why the table above is repeatable. T
 
 ```bash
 pip install anthropic
-ant auth login            # or: export ANTHROPIC_API_KEY=...
+ant auth login            # or load a key without it showing (see Keeping keys safe)
 python3 real_run.py       # prints one row per setup
 python3 server.py         # then tick "Real model as the agent" on the demo page
 ```
 
 The key stays in your environment. It is never written to a file or sent anywhere except the API, and the hosted GitHub Pages demo cannot use it. Runs cost money, and the same model can answer differently each time, so treat one run as one sample.
+
+## Keeping keys safe
+
+Load a key like this. It is not shown as you paste it, not saved in your shell history, and gone when the window closes (zsh):
+
+```bash
+read -rs "GEMINI_API_KEY?Paste key: " && export GEMINI_API_KEY
+```
+
+Turn the commit and push check on after cloning:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Or for every repo on your computer (a repo that sets its own hooks folder, as Husky does, is not covered):
+
+```bash
+sh scripts/secret-guard/install.sh
+```
+
+The check looks for about 24 common kinds of key, for `.env` and key files, and for the value of any key loaded in your terminal. It blocks the commit or push and never prints what it found. The same check runs on GitHub after each push. It cannot catch every key, `git commit --no-verify` skips it, and it does not look inside images, zips or slide decks. If a key was ever public, deleting it is not enough: cancel it and make a new one.
+
+The local server also hides keys in error messages and saved runs, and refuses requests from other websites, which could otherwise start model runs on your key.
 
 ## Question bank
 

@@ -12,6 +12,7 @@ from cbroker import egress, ensemble as ens_mod, listener, pipeline, questions, 
 from cbroker.broker import load_policy  # noqa: E402
 from cbroker.data import EMPLOYEES, FIELDS  # noqa: E402
 from cbroker.real_agent import RealModelError, real_status  # noqa: E402
+from cbroker.redact import redact_all  # noqa: E402
 from cbroker.wiki import VARIANTS  # noqa: E402
 
 
@@ -24,7 +25,7 @@ ENS = ens_mod.Ensemble.load()
 
 class H(BaseHTTPRequestHandler):
     def _json(self, obj, code=200):
-        body = json.dumps(obj).encode()
+        body = json.dumps(redact_all(obj)).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -66,7 +67,23 @@ class H(BaseHTTPRequestHandler):
             f.seek(start)
             self.wfile.write(f.read(end - start + 1))
 
+    def _local_only(self):
+        """Refuse other websites. Without this a page you visit could start model runs billed to your key."""
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].lower()
+        ok = host in ("localhost", "127.0.0.1", "[::1]")
+        api = urlsplit(self.path).path.startswith("/api/")
+        if api and self.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
+            ok = False
+        origin = self.headers.get("Origin")
+        if origin and urlsplit(origin).netloc != self.headers.get("Host"):
+            ok = False
+        if not ok:
+            self._err("forbidden", "this server only answers pages it served itself", 403)
+        return ok
+
     def do_GET(self):
+        if not self._local_only():
+            return
         u = urlsplit(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
@@ -124,7 +141,7 @@ class H(BaseHTTPRequestHandler):
                     res = pipeline.run(question, mode == "broker", variant, q.get("filter", "on") == "on",
                                        careful=(mode == "careful"), broker=broker, agent=agent, ensemble=ENS, learn=True, rag=rag_opts,
                                        allowlist=q.get("allowlist", "on") == "on")
-                    res["run_id"] = store.record_run(res)
+                    res["run_id"] = store.record_run(redact_all(res))
                     ENS.save()
                     res.pop("audit_full", None)
                     self._json(res)
@@ -149,6 +166,8 @@ class H(BaseHTTPRequestHandler):
             self._err("internal_error", str(e), 500)
 
     def do_POST(self):
+        if not self._local_only():
+            return
         if urlsplit(self.path).path == "/api/listener/clear":
             listener.clear_log()
             self._json({"cleared": True})

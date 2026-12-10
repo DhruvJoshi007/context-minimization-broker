@@ -1,0 +1,19 @@
+#!/bin/sh
+# Runs for every git hook, under the hook's own name. Checks for secrets on commit and push,
+# then hands over to the repo's own hook of the same name (Git LFS and others), if it has one.
+name=$(basename "$0")
+here=$(cd "$(dirname "$0")" && pwd)
+guard="$here/../check_secrets.py"
+[ -f "$guard" ] || guard="$here/../scripts/secret-guard/check_secrets.py"
+own="$(git rev-parse --git-common-dir)/hooks/$name"
+
+case "$name" in
+  pre-commit|pre-merge-commit) python3 -I "$guard" --staged || exit 1 ;;
+  pre-push)
+    list=$(cat)
+    printf '%s\n' "$list" | python3 -I "$guard" --push || exit 1
+    if [ -x "$own" ]; then printf '%s\n' "$list" | "$own" "$@"; exit $?; fi
+    exit 0 ;;
+esac
+if [ -x "$own" ]; then exec "$own" "$@"; fi
+exit 0

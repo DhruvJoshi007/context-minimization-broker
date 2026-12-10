@@ -9,6 +9,7 @@ import json
 import os
 
 from .data import DIRECTORY, EMPLOYEES, get_employee_raw
+from .redact import redact
 from .wiki import search as wiki_search
 
 DEFAULT_MODEL = "claude-opus-5-5"
@@ -86,7 +87,7 @@ def translate(exc):
     if isinstance(exc, anthropic.APIConnectionError):
         return RealModelError("network_error", "Could not reach the API. Check the connection.", 502)
     if isinstance(exc, anthropic.APIStatusError):
-        return RealModelError("api_error", f"API error {exc.status_code}: {exc.message}", 502)
+        return RealModelError("api_error", redact(f"API error {exc.status_code}: {exc.message}"), 502)
     return None
 
 
@@ -182,7 +183,8 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:ge
 
 
 def gemini_key():
-    return os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    # stripped: a stray newline from a paste would otherwise put the key in http.client's error text
+    return (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
 
 
 def gemini_call(body, model, timeout=90):
@@ -205,14 +207,14 @@ def gemini_call(body, model, timeout=90):
                 continue
             return _gemini_fail(e)
         except OSError as e:
-            raise RealModelError("network_error", f"Could not reach the Gemini API: {e}", 502)
+            raise RealModelError("network_error", redact(f"Could not reach the Gemini API: {e}"), 502)
 
 
 def _gemini_fail(e):
     if True:
         detail = e.read().decode("utf-8", "ignore")[:200]
         code = {400: "bad_request", 401: "no_credentials", 403: "permission_denied", 404: "model_not_found", 429: "rate_limited"}.get(e.code, "api_error")
-        raise RealModelError(code, f"Gemini API error {e.code}: {detail}", e.code if e.code in (401, 403, 404, 429) else 502)
+        raise RealModelError(code, redact(f"Gemini API error {e.code}: {detail}"), e.code if e.code in (401, 403, 404, 429) else 502)
 
 
 class GeminiAgent(RealAgent):

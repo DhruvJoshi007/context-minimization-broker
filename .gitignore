@@ -8,3 +8,17 @@ runs.db-journal
 ensemble_state.json
 video/walkthrough.webm
 video/walkthrough_fixed.webm
+
+# keys and passwords: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+id_rsa*
+id_ed25519*
+credentials.json
+client_secret*.json
+service-account*.json

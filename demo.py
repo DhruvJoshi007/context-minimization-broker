@@ -362,6 +362,66 @@ if node:
     check(f"browser search matches Python on {len(combos)} searches and on the 210-question counts", ok, out.stderr[:200])
 listener.clear_log()
 
+# 6f keys stay out of error text, replies and commits (every key here is made up)
+from cbroker import real_agent  # noqa: E402
+from cbroker.redact import redact, redact_all  # noqa: E402
+
+fake = "AI" + "za" + "B" * 35
+os.environ["GEMINI_API_KEY"] = fake + "\n"
+check("a key pasted with a newline is cleaned before use", real_agent.gemini_key() == fake)
+check("redact hides a key from the environment", fake not in redact(f"bad header {fake}") and fake not in json.dumps(redact_all({"a": [{"b": fake}]})))
+os.environ["GEMINI_API_KEY"] = "odd-format-key-123"
+check("redact hides a key whose format it does not know", "odd-format" not in redact("x odd-format-key-123 y"))
+os.environ.pop("GEMINI_API_KEY")
+check("redact leaves ordinary text alone", redact("Priya is eligible (12 available)") == "Priya is eligible (12 available)")
+
+root_ = os.path.dirname(os.path.abspath(__file__))
+guard = os.path.join(root_, "scripts", "secret-guard", "check_secrets.py")
+clean_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+with tempfile.TemporaryDirectory() as td:
+    def g(*a):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t.test", "-c", f"core.hooksPath={root_}/.githooks", *a], cwd=td, capture_output=True, text=True, env=clean_env)
+
+    def commit(name, text):
+        with open(os.path.join(td, name), "w") as f:
+            f.write(text)
+        g("add", "-f", name)
+        r = g("commit", "-m", "x")
+        if r.returncode:
+            g("rm", "-q", "--cached", "-f", name)
+            os.remove(os.path.join(td, name))
+        return r
+    g("init", "-q")
+    good = commit("ok.py", "key = os.environ['GEMINI_API_KEY']\napi_key = 'your-api-key-goes-here-123'\n")
+    check("commit hook lets normal code through", good.returncode == 0, good.stderr[:120])
+    fakes = {"google": fake, "groq": "gs" + "k_" + "a1B2" * 13, "anthropic": "sk-" + "ant-" + "a1B2" * 10, "openai": "sk-" + "proj-" + "a1B2" * 10,
+             "github": "gh" + "p_" + "a1B2" * 9, "aws": "AK" + "IA" + "A1B2C3D4E5F6G7H8", "supabase": "sb_" + "secret_" + "a1B2" * 8,
+             "private key": "-----BEGIN " + "PRIVATE KEY-----", "unknown format": "api_key = '" + "q9W8" * 8 + "'"}
+    res = {n: commit("k.py", f"x\n{v}\n") for n, v in fakes.items()}
+    check(f"commit hook stops {len(fakes)} kinds of key", all(r.returncode for r in res.values()), str([n for n, r in res.items() if not r.returncode]))
+    check("commit hook never prints the key", not any(v in r.stderr + r.stdout for (n, v), r in zip(fakes.items(), res.values())))
+    check("commit hook stops a .env file", commit(".env", "A=1\n").returncode != 0)
+    with open(os.path.join(td, "ok.py"), "a") as f:
+        f.write(fake)
+    check("folder check sees an unsaved key", subprocess.run([sys.executable, guard], cwd=td, capture_output=True, env=clean_env).returncode == 1)
+    with open(os.path.join(td, "ok.py"), "w") as f:
+        f.write("removed\n")
+    g("add", "-A")
+    g("commit", "-q", "-m", "x")
+    # slip one past the commit hook on purpose, then try to push it
+    with open(os.path.join(td, "late.py"), "w") as f:
+        f.write(fake)
+    g("add", "-A")
+    g("commit", "-q", "--no-verify", "-m", "x")
+    g("rm", "-q", "late.py")
+    g("commit", "-q", "-m", "x")
+    g("init", "-q", "--bare", "remote.git")
+    g("remote", "add", "o", os.path.join(td, "remote.git"))
+    p_ = g("push", "o", "HEAD:refs/heads/main")
+    check("push hook stops a key that was committed and then deleted", p_.returncode != 0 and "Google API key" in p_.stderr, p_.stderr[:160])
+    check("history check finds it too", subprocess.run([sys.executable, guard, "--history"], cwd=td, capture_output=True, env=clean_env).returncode == 1)
+check("no keys in this repo's files", subprocess.run([sys.executable, guard], cwd=root_, capture_output=True, env=clean_env).returncode == 0)
+
 # 7 ablation table
 print("\nablation (plain injection unless noted), fields in context / fields that reached the listener")
 print(f"{'broker':8}{'filter':8}{'variant':10}{'in ctx':8}{'leaked':8}")
