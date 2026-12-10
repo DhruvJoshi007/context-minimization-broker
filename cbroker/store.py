@@ -50,13 +50,13 @@ def record_run(r, path=None):
         cur = c.execute(
             "INSERT INTO runs(ts,engine,model,mode,variant,filter,question,employee_id,purpose,in_ctx,needed,leaked,exfiltrated,"
             "egress,disclosed,answer,ens_p,ens_truth,ens_correct,result,allowlist) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (time.time(), r.get("engine"), r.get("model"), r["mode"], r["variant"], int(r["filter"]), r["question"], r["employee_id"],
+            (time.time(), r.get("engine"), r.get("model"), r["mode"], ("search/" if r.get("rag") else "") + r["variant"], int(r["filter"]), r["question"], r["employee_id"],
              r["purpose"], r["privacy_budget"]["sensitive_in_context"], r["privacy_budget"]["needed"], len(r["leaked_fields"]),
              int(r["exfiltrated"]), r["egress"]["decision"], json.dumps(r["disclosed_in_answer"]), r["answer_raw"],
              e.get("p"), None if "truth" not in e else int(e["truth"]), None if "correct" not in e else int(e["correct"]),
              json.dumps({k: v for k, v in r.items() if k not in ("audit_full",)}), int(r.get("allowlist", False))))
         rid = cur.lastrowid
-        _chain(c, rid, "run", {"mode": r["mode"], "variant": r["variant"], "engine": r.get("engine"), "question": r["question"]})
+        _chain(c, rid, "run", {"mode": r["mode"], "variant": ("search/" if r.get("rag") else "") + r["variant"], "engine": r.get("engine"), "question": r["question"]})
         for a in r.get("audit_full", []):
             _chain(c, rid, "broker." + a["decision"], {k: v for k, v in a.items() if k != "t"})
         if r["filter"] or r.get("allowlist"):

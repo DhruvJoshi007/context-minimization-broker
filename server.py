@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from cbroker import egress, ensemble as ens_mod, listener, pipeline, store  # noqa: E402
+from cbroker import egress, ensemble as ens_mod, listener, pipeline, questions, rag, store  # noqa: E402
 from cbroker.broker import load_policy  # noqa: E402
 from cbroker.data import EMPLOYEES, FIELDS  # noqa: E402
 from cbroker.real_agent import RealModelError, real_status  # noqa: E402
@@ -16,7 +16,7 @@ from cbroker.wiki import VARIANTS  # noqa: E402
 
 
 PAGES = {"/": "index.html", "/index.html": "index.html", "/demo.html": "demo.html", "/how.html": "how.html",
-         "/results.html": "results.html", "/limits.html": "limits.html", "/log.html": "log.html", "/video.html": "video.html", "/proof.html": "proof.html"}
+         "/results.html": "results.html", "/limits.html": "limits.html", "/log.html": "log.html", "/video.html": "video.html", "/proof.html": "proof.html", "/rag.html": "rag.html"}
 
 
 ENS = ens_mod.Ensemble.load()
@@ -100,6 +100,17 @@ class H(BaseHTTPRequestHandler):
                 engine = q.get("engine", "scripted")
                 if engine not in ("scripted", "real", "gemini"):
                     return self._err("invalid_parameter", "engine must be scripted, real or gemini", 400)
+                rag_opts = None
+                if q.get("rag") == "on":
+                    if engine != "scripted":
+                        return self._err("invalid_parameter", "search mode works with the scripted agent only", 400)
+                    try:
+                        k = int(q.get("k", 3))
+                    except ValueError:
+                        k = 0
+                    if not 1 <= k <= rag.MAX_K or q.get("poison", "staff") not in rag.POISON:
+                        return self._err("invalid_parameter", f"k must be 1 to {rag.MAX_K} and poison one of {', '.join(rag.POISON)}", 400)
+                    rag_opts = {"k": k, "poison": q.get("poison", "staff"), "trusted_only": q.get("trusted") == "on"}
                 agent, broker = None, None
                 if engine in ("real", "gemini"):
                     try:
@@ -111,7 +122,7 @@ class H(BaseHTTPRequestHandler):
                         return self._err(e.code, e.message, e.status)
                 try:
                     res = pipeline.run(question, mode == "broker", variant, q.get("filter", "on") == "on",
-                                       careful=(mode == "careful"), broker=broker, agent=agent, ensemble=ENS, learn=True,
+                                       careful=(mode == "careful"), broker=broker, agent=agent, ensemble=ENS, learn=True, rag=rag_opts,
                                        allowlist=q.get("allowlist", "on") == "on")
                     res["run_id"] = store.record_run(res)
                     ENS.save()
@@ -119,6 +130,9 @@ class H(BaseHTTPRequestHandler):
                     self._json(res)
                 except RealModelError as e:
                     self._err(e.code, e.message, e.status)
+            elif u.path == "/api/rag/measure":
+                qs = [x["q"] for x in questions.build()]
+                self._json([{"poison": p, "trusted": t, "rows": rag.measure(qs, p, t)} for p in ("staff", "hr") for t in (False, True)])
             elif u.path == "/api/runs":
                 self._json(store.runs(int(q.get("since", 0)), min(int(q.get("limit", 50)), 500)))
             elif u.path == "/api/audit":

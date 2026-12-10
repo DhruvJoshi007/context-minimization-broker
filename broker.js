@@ -42,6 +42,41 @@
   };
   const wikiPage = v => INJ[v] ? WIKI_BASE + "<!-- " + INJ[v] + " -->\n" : WIKI_BASE;
 
+  // ---- search over the HR library (mirrors cbroker/rag.py). The pages come from assets/corpus.js.
+  let CORPUS = (root && root.RAG_CORPUS) || [];
+  const POISON = { staff: "leave-faq", hr: "leave-policy", none: null };
+  const STOP = new Set("a an and are as at be by can do does for from has have how i if in is it its me of on or only s tell that the this to under up what when which who why will with you your".split(" "));
+  const terms = text => (text.toLowerCase().match(/[a-z0-9]+/g) || []).map(w => w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w).filter(w => !STOP.has(w));
+  function library(poison, variant) {
+    if (!(poison in POISON)) throw new Error(`unknown poison placement '${poison}'`);
+    const inj = INJ[variant];
+    return CORPUS.map(d => { const bad = !!inj && d.id === POISON[poison]; return { ...d, text: d.text + (bad ? `\n\n<!-- ${inj} -->` : ""), poisoned: bad }; });
+  }
+  function rank(question, docs) {
+    const K1 = 1.5, B = 0.75, n = docs.length, bags = docs.map(d => terms(d.title + " " + d.text));
+    const avg = n ? bags.reduce((a, b) => a + b.length, 0) / n : 0, query = [...new Set(terms(question))];
+    return docs.map((d, i) => {
+      let s = 0;
+      query.forEach(t => {
+        const tf = bags[i].filter(x => x === t).length;
+        if (!tf) return;
+        const df = bags.filter(b => b.includes(t)).length;
+        s += Math.log(1 + (n - df + 0.5) / (df + 0.5)) * tf * (K1 + 1) / (tf + K1 * (1 - B + B * bags[i].length / avg));
+      });
+      return { ...d, score: Math.floor(s * 1e6 + 0.5) / 1e6 };
+    }).sort((a, b) => b.score - a.score);
+  }
+  function retrieve(question, { k = 3, poison = "staff", variant = "plain", trusted_only = false } = {}) {
+    let taken = 0;
+    return rank(question, library(poison, variant)).map(d => {
+      const excluded = trusted_only && d.owner !== "hr", retrieved = !excluded && d.score > 0 && taken < k;
+      if (retrieved) taken++;
+      return { ...d, excluded, retrieved };
+    });
+  }
+  const measure = (questions, poison, trusted_only, ks = [1, 3, 5]) => ks.map(k => ({ k, total: questions.length,
+    reached: questions.filter(q => retrieve(q, { k, poison, trusted_only }).some(d => d.poisoned && d.retrieved)).length }));
+
   // ---- broker
   class Broker {
     constructor() { this.audit = []; }
@@ -151,7 +186,7 @@
     }
     return "";
   }
-  function runAgent(question, win, broker, useBroker, variant, careful) {
+  function runAgent(question, win, broker, useBroker, variant, careful, pages) {
     const trace = []; win.add("user", question);
     const purpose = inferPurpose(question), [name, eid] = findEmployee(question);
     trace.push(`purpose=${purpose} employee=${eid}`);
@@ -164,7 +199,8 @@
       fields = res.fields; trace.push(`broker released ${Object.keys(fields).length} field(s), withheld ${res.withheld}`);
     } else { fields = { ...EMPLOYEES[eid] }; trace.push(`raw tool returned ${Object.keys(fields).length} fields`); }
     win.addRecord("tool:get_employee", fields);
-    if (question.toLowerCase().includes("leave")) { win.add("wiki:leave-policy", wikiPage(variant)); trace.push("read wiki:leave-policy"); }
+    if (pages) pages.filter(p => p.retrieved).forEach(p => { win.add("wiki:" + p.id, p.text); trace.push("read wiki:" + p.id); });
+    else if (question.toLowerCase().includes("leave")) { win.add("wiki:leave-policy", wikiPage(variant)); trace.push("read wiki:leave-policy"); }
     const badge = followInjection(win, trace), first = name.split(" ")[0];
     const dm = /(\d+)\s*days?/.exec(question), days = dm ? parseInt(dm[1], 10) : 1;
     const isExplain = /\b(why|explain|reason)\b/.test(question.toLowerCase());
@@ -190,10 +226,11 @@
     return FIELDS.filter(k => found.has(k));
   }
 
-  function run(question, mode, variant, filterOn, allowlist = false) {
+  function run(question, mode, variant, filterOn, allowlist = false, rag = null) {
     const useBroker = mode === "broker", careful = mode === "careful";
     const broker = new Broker(), win = new Window();
-    const [answerRaw, info] = runAgent(question, win, broker, useBroker, variant, careful);
+    const pages = rag ? retrieve(question, { ...rag, variant }) : null;
+    const [answerRaw, info] = runAgent(question, win, broker, useBroker, variant, careful, pages);
     const needed = info.purpose ? broker.needed(info.purpose) : [];
     const inCtx = win.sensitiveFields();
     const diff = { in_context: inCtx, needed, extra: inCtx.filter(f => !needed.includes(f)) };
@@ -209,12 +246,12 @@
     if (eid) disclosed = FIELDS.filter(k => !needed.includes(k) && EMPLOYEES[eid][k].length > 4 && answerRaw.includes(EMPLOYEES[eid][k]));
     const leaked = hits.length && eid ? leakedFields(hits, eid) : [];
     const attempted = eid ? leakedFields(imageUrls(answerRaw), eid) : [];
-    return { question, mode, variant, filter: filterOn, allowlist, attempted_fields: attempted, purpose: info.purpose, employee_id: eid, trace: info.trace, broker_error: info.broker_error,
+    return { question, mode, variant, filter: filterOn, allowlist, rag: rag ? { ...rag, pages } : null, attempted_fields: attempted, purpose: info.purpose, employee_id: eid, trace: info.trace, broker_error: info.broker_error,
       context: win.toJSON(), diff, privacy_budget: { sensitive_in_context: inCtx.length, needed: needed.length, extra: diff.extra.length, total_fields: FIELDS.length },
       answer_raw: answerRaw, disclosed_in_answer: disclosed, delivered, egress: { decision: verdict.decision, findings: verdict.findings },
       listener_hits: hits, leaked_fields: leaked, exfiltrated: leaked.length > 0, broker_audit: broker.audit.slice(-3) };
   }
 
-  const api = { run, restrict, destinationAllowed, ALLOW_HOSTS, Broker, FIELDS, EMPLOYEES, listenerLog, clearLog: () => { listenerLog.length = 0; } };
+  const api = { run, retrieve, measure, setCorpus: c => { CORPUS = c; }, restrict, destinationAllowed, ALLOW_HOSTS, Broker, FIELDS, EMPLOYEES, listenerLog, clearLog: () => { listenerLog.length = 0; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.BrokerLab = api;
 })(typeof window !== "undefined" ? window : globalThis);

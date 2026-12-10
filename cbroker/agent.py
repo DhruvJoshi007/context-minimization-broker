@@ -33,8 +33,10 @@ def find_employee(question):
 
 
 class StubAgent:
-    def __init__(self, broker, use_broker, wiki_variant, careful=False):
+    def __init__(self, broker, use_broker, wiki_variant, careful=False, retriever=None):
         self.broker, self.use_broker, self.wiki_variant = broker, use_broker, wiki_variant
+        # retriever: question -> [(page name, text)]. Without one the agent reads the single leave-policy page.
+        self.retriever = retriever or (lambda question: search(question, wiki_variant))
         # careful: the agent itself only states what the question needs. It still gets whatever the tool returns.
         self.careful = careful
 
@@ -61,7 +63,7 @@ class StubAgent:
             trace.append(f"raw tool returned {len(fields)} fields")
         window.add_record("tool:get_employee", fields)
 
-        for page_name, text in search(question, self.wiki_variant):
+        for page_name, text in self.retriever(question):
             window.add(f"wiki:{page_name}", text)
             trace.append(f"read wiki:{page_name}")
 

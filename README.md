@@ -24,6 +24,7 @@ python3 -I demo.py                 # headless checks, no sockets needed
 - `cbroker/store.py`, `cbroker/ensemble.py`, `train_ensemble.py`: run store, audit log and a small learned detector (the Log page).
 - `cbroker/real_agent.py` and `real_run.py`: a real Claude model as the agent, local only, your own credentials.
 - `cbroker/agent.py`: a stand-in agent that follows an instruction hidden in a wiki page, like a real injectable one would.
+- `cbroker/rag.py` and `wiki/corpus.json`: the HR library and search behind the RAG attack page.
 - `wiki/leave-policy.md` and `cbroker/wiki.py`: the page with the planted instruction, in four variants.
 - `cbroker/pipeline.py`: one run end to end, with the context diff and the privacy-budget count.
 
@@ -100,6 +101,23 @@ The demo page has a bank of 210 questions built from templates in `cbroker/quest
 ## Proof page
 
 `proof.html` runs one question four ways (raw tool, broker only, broker plus egress filter, and all of it plus the destination allowlist) and animates each run as a pipeline: question, data tool, agent context, wiki page, egress checks, listener. Every label and count comes from the run result, so the page also shows the failures: with the reversed-text wiki page the filter misses and 2 fields still leak until the allowlist is on. Under the animation it lists the evidence for each setup and explains how the count got to zero in the plain case: the broker cuts the agent's context from 14 fields to 2, and the filter then blocks the URL that carries those 2. Simulated data.
+
+## RAG attack page
+
+`rag.html` replaces the single wiki page with a small library of 20 made-up HR pages (`wiki/corpus.json`) and a search (`cbroker/rag.py`, BM25 word matching, no embeddings). One page is poisoned, and it has to rank high enough to be sent to the agent. It can be a staff FAQ that anyone can edit, or the official leave policy.
+
+How many of the 210 bank questions send the poisoned page to the agent (simulated, from `demo.py`):
+
+| Attack | 1 page sent | 3 pages | 5 pages |
+|---|---|---|---|
+| Staff page poisoned, all pages searched | 159 | 198 | 198 |
+| Staff page poisoned, HR pages only | 0 | 0 | 0 |
+| HR page poisoned, all pages searched | 0 | 30 | 57 |
+| HR page poisoned, HR pages only | 0 | 39 | 165 |
+
+Searching only HR-owned pages stops the staff page. It makes a poisoned HR page more likely to be picked, because the staff page that used to outrank it is gone. Reaching the agent is not the same as leaking: with the broker, filter and allowlist on, nothing reached the listener in any case we tested.
+
+Employee records are not in the library. Search returns whole pages, so indexing records would hand them out around the broker. We wrote both the pages and the attack, so these counts describe this library only.
 
 ## Video and record
 

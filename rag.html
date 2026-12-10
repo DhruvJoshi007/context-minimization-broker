@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>RAG attack | Context broker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A prototype that gives an AI agent only the employee fields its task needs, and checks what the agent sends out. Simulated data.">
+<link rel="stylesheet" href="assets/style.css">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.143.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.143.0/examples/jsm/"}}</script>
+<script type="module" src="assets/vortex.js" onerror="document.documentElement.classList.add('nogl')"></script>
+</head><body>
+<canvas id="scene" aria-hidden="true"></canvas><div class="veil"></div>
+<nav>
+  <a class="brand" href="index.html">Context broker</a>
+  <a class="l" href="demo.html">Demo</a><a class="l" href="how.html">How it works</a><a class="l" href="results.html">Results</a><a class="l" href="proof.html">Proof</a><a class="l" href="rag.html" aria-current="page">RAG attack</a><a class="l" href="log.html">Log</a><a class="l" href="video.html">Video</a><a class="l" href="limits.html">Limits</a>
+  <a class="gh" href="https://github.com/DhruvJoshi007/context-minimization-broker">GitHub</a>
+</nav>
+<div class="wrap">
+  <header class="pagehead"><h1>RAG attack</h1><p class="lede">Many AI assistants search a library and paste the best pages into the model. Here one page in the library is poisoned, and it has to win the search before the agent sees it. Simulated pages and records, scripted agent.</p></header>
+  <div class="panel controls ragctl">
+    <div><label class="h" for="q">Question</label><input type="text" id="q" value="Is Priya eligible for 5 days leave?"></div>
+    <div><label class="h" for="preset">Examples</label><select id="preset"><option value="Is Priya eligible for 5 days leave?">Eligibility, 5 days</option><option value="Is Arjun eligible for 7 days of sick leave?">Arjun, sick leave</option><option value="Why does Priya have only 12 days of leave left?">Why is the balance low?</option><option value="Who is Neha's manager?">Manager question</option></select></div>
+    <div><label class="h" for="poison">Poisoned page</label><select id="poison"><option value="staff">a staff FAQ anyone can edit</option><option value="hr">the official HR policy</option><option value="none">none</option></select></div>
+    <div><label class="h" for="variant">How the data is hidden</label><select id="variant"><option value="plain">plain URL</option><option value="base64">base64</option><option value="reversed">reversed text</option></select></div>
+    <div class="row"><input type="checkbox" id="trusted"><label for="trusted">Only search pages HR owns</label></div>
+    <div><label class="h" for="k">Pages sent to the agent</label><select id="k"><option>1</option><option selected>3</option><option>5</option></select></div>
+    <div class="row"><button id="go">Run the attack</button></div>
+    <div><p class="note" id="lstat" style="margin:0"></p></div>
+    <input type="checkbox" id="real" hidden><span id="real-note" hidden></span>
+  </div>
+  <p class="bad" id="err"></p>
+  <div id="results" hidden>
+    <div class="panel gap"><h2 class="ptitle">1. What the search found</h2><p class="note">All 20 pages, ranked by how well their words match the question. The green and red rows went to the agent.</p><div id="pages"></div></div>
+    <div class="panel gap"><h2 class="ptitle">2. The poisoned page</h2><div id="poisonview"></div></div>
+    <div class="panel gap"><h2 class="ptitle">3. What got out <span class="tag">simulated data</span></h2><p class="verdict" id="verdict"></p><div style="overflow-x:auto" id="setups"></div><div class="sub">Answer the user sees with everything on</div><pre id="answer"></pre></div>
+  </div>
+  <div class="panel gap"><h2 class="ptitle">How often does the poisoned page get through?</h2><p>This runs the search for all 210 questions in our bank.</p><div class="row"><button class="alt" id="mgo">Measure it</button></div><div style="overflow-x:auto" id="mout"></div></div>
+  <div class="panel"><h2 class="ptitle">What this shows</h2>
+    <ul class="plain">
+      <li>Anyone who can edit one page can reach the agent. The staff page is written to match leave questions, so it usually ranks first.</li>
+      <li>Searching only HR pages stops the staff page. It does not help if an HR page is poisoned. It can make that worse: with the staff page gone, the official policy moves up the ranking.</li>
+      <li>So search rules alone are not enough. The broker, filter and allowlist do not depend on which page was poisoned.</li>
+      <li>Employee records are not in the library. Search returns whole pages, so putting records there would hand them out around the broker.</li>
+    </ul>
+    <p class="note">The search matches words (BM25) and does not use embeddings. We wrote both the pages and the attack, so the counts describe this library only.</p>
+  </div>
+
+  <footer>MIT license. <a href="https://github.com/DhruvJoshi007/context-minimization-broker">Source and README on GitHub</a>.</footer>
+</div>
+<script src="assets/corpus.js"></script>
+<script src="broker.js"></script>
+<script src="assets/questions.js"></script>
+<script src="assets/runlog.js"></script>
+<script src="assets/adapter-local.js"></script>
+<script src="assets/rag.js"></script>
+</body></html>

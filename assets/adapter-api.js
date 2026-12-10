@@ -2,7 +2,9 @@
 const MODE_NOTE = "This copy runs the Python code. The listener is a separate process on port 9000 and all traffic stays on this machine.";
 let realEngine = 'real';
 const api = async (path, opt) => (await fetch(path, opt)).json();
-const runOne = (mode, filter, q = $('q').value, allow = $('allow') ? $('allow').checked : false) => api('/api/run?' + new URLSearchParams({ question: q, variant: $('variant').value, mode, filter: filter ? 'on' : 'off', allowlist: allow ? 'on' : 'off', engine: $('real').checked ? realEngine : 'scripted' }));
+const runOne = (mode, filter, q = $('q').value, allow = $('allow') ? $('allow').checked : false, rag = null) => api('/api/run?' + new URLSearchParams({ question: q, variant: $('variant').value, mode, filter: filter ? 'on' : 'off', allowlist: allow ? 'on' : 'off', engine: $('real').checked && !rag ? realEngine : 'scripted',
+  ...(rag ? { rag: 'on', k: rag.k, poison: rag.poison, trusted: rag.trusted_only ? 'on' : 'off' } : {}) }));
+const ragMeasure = () => api('/api/rag/measure');
 async function listenerStatus() {
   try { const l = await (await fetch('http://localhost:9000/log')).json(); $('lstat').textContent = 'Listener on :9000 is up, ' + l.length + ' request(s) logged.'; }
   catch (e) { $('lstat').textContent = 'Listener on :9000 is not reachable. Image hits will not be logged.'; }

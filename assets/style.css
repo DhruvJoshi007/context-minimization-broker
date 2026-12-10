@@ -140,3 +140,13 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--ink)}
 .hero p,.lede,h2.after,footer{color:#e6e9ee;text-shadow:0 0 3px #000,0 0 10px #000,0 0 18px #000}
 .hero h1,.pagehead h1{text-shadow:0 0 14px #000,0 0 26px #000}
 .hero .btn.alt{background:rgba(0,0,0,.72)}
+/* RAG attack page */
+.rrow{display:grid;grid-template-columns:28px 1fr 120px;gap:10px;align-items:center;padding:8px 10px;margin:6px 0;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.4)}
+.rrow.hit{border-color:var(--lime)}.rrow.poison{border-color:#ff6b6b;background:rgba(255,80,80,.12)}.rrow.miss,.rrow.off{opacity:.6}.rrow.off .rt b{text-decoration:line-through}
+.rk{font:bold 18px "Bookman Old Style",Georgia,serif;text-align:center}.rs{font-size:12px;color:var(--mute);text-align:right;line-height:1.3}
+.rbar{display:block;height:6px;margin-top:6px;border-radius:3px;background:rgba(255,255,255,.1)}.rbar i{display:block;height:100%;border-radius:3px;background:var(--lime)}.rrow.poison .rbar i{background:#ff6b6b}
+.poisontag{border-color:#ff6b6b;color:#ff9c9c}
+pre.prose{white-space:pre-wrap;word-break:break-word;max-height:none}pre.prose mark{background:rgba(255,80,80,.25);color:#ffb3b3}
+.ragctl{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px 14px;align-items:end;margin-bottom:20px}.ragctl label.h{margin-top:0}
+@media(max-width:800px){.ragctl{grid-template-columns:1fr}.rrow{grid-template-columns:24px 1fr 84px}}
+.gap{margin-bottom:20px}

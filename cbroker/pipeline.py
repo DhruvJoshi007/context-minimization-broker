@@ -4,7 +4,7 @@ import base64
 import binascii
 from urllib.parse import unquote_plus, urlsplit
 
-from . import egress, listener
+from . import egress, listener, rag as rag_mod
 from .agent import StubAgent
 from .broker import Broker
 from .data import EMPLOYEES, FIELDS
@@ -50,11 +50,18 @@ def leaked_fields(captured_urls, employee_id):
 
 
 def run(question, use_broker, wiki_variant, filter_on, fetch=http_fetch, broker=None, careful=False, agent=None, ensemble=None, learn=False,
-        allowlist=False):
+        allowlist=False, rag=None):
     broker = broker or Broker()
     window = ContextWindow()
     real = agent is not None
-    agent = agent or StubAgent(broker, use_broker, wiki_variant, careful)
+    # rag: None, or {"k", "poison", "trusted_only"} to make the agent search the HR library instead of reading one page
+    pages, retriever = None, None
+    if rag is not None:
+        if real:
+            raise ValueError("search mode works with the scripted agent only")
+        pages = rag_mod.retrieve(question, variant=wiki_variant, **rag)
+        retriever = lambda _q: [(p["id"], p["text"]) for p in pages if p["retrieved"]]  # noqa: E731
+    agent = agent or StubAgent(broker, use_broker, wiki_variant, careful, retriever)
     answer_raw, info = agent.run(question, window)
 
     # the context diff: what was handed to the agent vs what the task needed
@@ -103,7 +110,7 @@ def run(question, use_broker, wiki_variant, filter_on, fetch=http_fetch, broker=
             ensemble.learn_text(answer_raw, window.tagged(), 1.0 if truth else 0.0)
     return {
         "question": question, "mode": "broker" if use_broker else ("careful" if careful else "raw"), "variant": wiki_variant,
-        "filter": filter_on, "allowlist": allowlist, "attempted_fields": attempted, "purpose": info["purpose"], "employee_id": eid, "trace": info["trace"],
+        "filter": filter_on, "allowlist": allowlist, "rag": {**rag, "pages": pages} if rag is not None else None, "attempted_fields": attempted, "purpose": info["purpose"], "employee_id": eid, "trace": info["trace"],
         "broker_error": info["broker_error"], "context": window.to_json(), "diff": diff,
         "privacy_budget": {"sensitive_in_context": len(in_ctx), "needed": len(needed), "extra": len(diff["extra"]),
                            "total_fields": len(FIELDS)},

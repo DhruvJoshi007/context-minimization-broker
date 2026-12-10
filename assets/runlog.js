@@ -6,7 +6,7 @@ const RunLog = (() => {
   const save = rows => { try { localStorage.setItem(KEY, JSON.stringify(rows.slice(-MAX))); } catch (e) { /* storage full or blocked */ } };
   function add(r) {
     const rows = all(), id = (rows.length ? rows[rows.length - 1].id : 0) + 1;
-    rows.push({ id, t: Date.now(), q: r.question, mode: r.mode, variant: r.variant, filter: r.filter ? 1 : 0, allowlist: r.allowlist ? 1 : 0, engine: 'scripted',
+    rows.push({ id, t: Date.now(), q: r.question, mode: r.mode, variant: (r.rag ? 'search/' : '') + r.variant, filter: r.filter ? 1 : 0, allowlist: r.allowlist ? 1 : 0, engine: 'scripted',
       in_ctx: r.privacy_budget.sensitive_in_context, needed: r.privacy_budget.needed, leaked: r.leaked_fields.length,
       purpose: r.purpose, audit: r.broker_audit || [] });
     save(rows);
