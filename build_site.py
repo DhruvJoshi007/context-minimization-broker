@@ -57,6 +57,10 @@ HOME = """  <header class="hero">
 
 DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mode-note"></p>') + """  <div class="demo">
     <div class="panel controls">
+      <label class="h">Assistant</label>
+      <div id="chatlog" class="chatlog" aria-live="polite"></div>
+      <div class="row"><input type="text" id="chatin" placeholder="e.g. Is Priya eligible for 5 days of sick leave?" aria-label="Message the assistant"><button id="chatsend">Send</button></div>
+      <div class="row sugrow"><button class="alt sugg">Is Priya eligible for 5 days of sick leave?</button><button class="alt sugg">Compare raw vs broker for Arjun's manager on the base64 page</button></div>
       <label class="h" for="q">Question</label>
       <input type="text" id="q" value="Is Priya eligible for 5 days leave?">
       <label class="h" for="preset">Example questions</label>
@@ -204,7 +208,7 @@ VIDEO = head("Video and record", "A written record of the idea, and a walkthroug
 
 PAGES = {
     "index.html": ("Home", HOME, ""),
-    "demo.html": ("Demo", DEMO, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/questions.js"></script>\n<script src="assets/ui.js"></script>\n<script src="assets/bank.js"></script>\n'),
+    "demo.html": ("Demo", DEMO, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/questions.js"></script>\n<script src="assets/ui.js"></script>\n<script src="assets/bank.js"></script>\n<script src="assets/assistant.js"></script>\n'),
     "how.html": ("How it works", HOW, ""),
     "results.html": ("Results", RESULTS, ""),
     "proof.html": ("Proof", PROOF, '<script src="broker.js"></script>\n<script src="assets/adapter-local.js"></script>\n<script src="assets/proof.js"></script>\n'),

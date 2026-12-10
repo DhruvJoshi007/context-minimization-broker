@@ -123,3 +123,8 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--ink)}
 #evidence pre{white-space:pre-wrap;word-break:break-all}
 @media (max-width:900px){.proofctl{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:reduce){.pkt,.nd{transition:none}}
+.chatlog{height:170px;overflow:auto;border:1px solid var(--line);border-radius:4px;padding:8px;margin:8px 0;background:rgba(0,0,0,.4);font-size:14px;line-height:1.4}
+.msg{margin:0 0 8px;padding:6px 8px;border-radius:4px;max-width:92%}.msg ul{margin:4px 0 4px 18px;padding:0}
+.msg.me{margin-left:auto;border:1px solid var(--line)}.msg.bot{background:rgba(255,255,255,.06)}
+.sugrow{flex-wrap:wrap}.sugg{font-size:12px;text-align:left}
+.filled{outline:2px solid #c6f432;outline-offset:2px;transition:outline-color .3s}
