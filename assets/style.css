@@ -4,9 +4,11 @@ html{scroll-behavior:smooth}
 body{margin:0;font:16px/1.55 Cambria,Georgia,serif;color:var(--ink);background:#000}
 h1,h2,h3{font-family:"Bookman Old Style",Georgia,serif;margin:0;line-height:1.2}
 a{color:var(--lime)}
-.bgvid{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transform:translateZ(0);will-change:transform}
-.veil{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:-1}
-@media (prefers-reduced-motion:reduce){.bgvid{display:none}body{background:#000 url(/assets/poster.jpg) center/cover fixed}html{scroll-behavior:auto}}
+#scene{position:fixed;inset:0;display:block;width:100%;height:100%;z-index:-2;pointer-events:none}
+/* three.js could not load: fall back to the still image */
+.nogl #scene{display:none}.nogl body{background:#000 url(poster.jpg) center/cover fixed}
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:-1}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:28px;padding:14px 32px;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 nav .brand{font:bold 18px "Bookman Old Style",Georgia,serif;color:var(--ink);text-decoration:none;margin-right:auto}
@@ -96,7 +98,7 @@ nav a.gh:hover{opacity:.88}
 #out .card:nth-child(2){animation-delay:.06s}#out .card:nth-child(3){animation-delay:.12s}
 @view-transition{navigation:auto}
 nav{view-transition-name:nav}
-.bgvid{view-transition-name:bg}
+#scene{view-transition-name:bg}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .player{width:100%;display:block;border-radius:8px;background:#000;border:1px solid var(--line,#333)}
@@ -134,3 +136,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--ink)}
 .lrow{border-left:3px solid #c6f432;padding:2px 8px;margin:0 0 8px;font-size:13px;line-height:1.35}.lrow.lb{border-color:#ff6b6b}
 #adv{margin-top:20px}#adv summary{font-weight:600}
 @media(max-width:800px){.chatwrap{grid-template-columns:1fr}}
+/* text that sits straight on the background scene, outside any panel */
+.hero p,.lede,h2.after,footer{color:#e6e9ee;text-shadow:0 0 3px #000,0 0 10px #000,0 0 18px #000}
+.hero h1,.pagehead h1{text-shadow:0 0 14px #000,0 0 26px #000}
+.hero .btn.alt{background:rgba(0,0,0,.72)}
