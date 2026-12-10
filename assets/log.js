@@ -66,3 +66,12 @@ async function tick() {
 document.addEventListener('runlogged', () => { if (down) localView(); });
 window.addEventListener('storage', () => { if (down) localView(); });
 tick(); setInterval(tick, 2500);
+
+// Export and clear. Clearing only applies to runs kept in this browser; the server database is not touched.
+$('dl').onclick = async () => {
+  let rows; try { rows = await get('/api/runs?since=0&limit=500'); } catch (e) { rows = RunLog.all(); }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' }));
+  a.download = 'broker-runs.json'; a.click(); URL.revokeObjectURL(a.href);
+};
+$('clrlog').onclick = () => { if (down) { if (confirm('Delete the runs saved in this browser?')) { RunLog.clear(); localView(); } } else alert('These runs are in the server database. Delete runs.db to reset it.'); };

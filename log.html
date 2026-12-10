@@ -17,7 +17,7 @@
     <div class="panel"><h2 class="ptitle">Learned detector</h2><div id="ens"></div><p class="note">Three learners vote on each image URL: URL shape, character n-grams, and the rule filter. Their weights move after every labelled run. Labels come from our own simulated attack.</p></div>
     <div class="panel"><h2 class="ptitle">Setups so far</h2><div id="setups"></div></div>
   </div>
-  <div class="panel"><h2 class="ptitle">Runs <span class="tag" id="live">live</span></h2><div style="overflow-x:auto"><table id="runs"><thead><tr><th>#</th><th>Mode</th><th>Variant</th><th>Filter</th><th>In ctx</th><th>Leaked</th><th>Detector</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="panel"><h2 class="ptitle">Runs <span class="tag" id="live">live</span></h2><div class="row"><button class="alt" id="dl">Download runs (JSON)</button><button class="alt" id="clrlog">Clear saved runs</button></div><div style="overflow-x:auto"><table id="runs"><thead><tr><th>#</th><th>Mode</th><th>Variant</th><th>Filter</th><th>In ctx</th><th>Leaked</th><th>Detector</th></tr></thead><tbody></tbody></table></div></div>
   <div class="panel"><h2 class="ptitle">Audit log</h2><div style="overflow-x:auto"><table id="audit"><thead><tr><th>#</th><th>Run</th><th>Event</th><th>Detail</th></tr></thead><tbody></tbody></table></div><p class="note">Each row stores a hash of the row before it. Editing or deleting an old row breaks the chain, and the check above shows it. This is tamper-evident, not tamper-proof.</p></div>
 
   <footer>MIT license. <a href="https://github.com/DhruvJoshi007/context-minimization-broker">Source and README on GitHub</a>.</footer>

@@ -89,7 +89,16 @@
   function summary() {
     const cards = [...document.querySelectorAll('#out .card')];
     if (!cards.length) return 'No result came back.';
-    return 'Result (simulated data):<ul>' + cards.map(c => '<li>' + esc(c.querySelector('h2').firstChild.textContent) + ': ' + esc(c.querySelector('.big, .bad').textContent.trim()) + '</li>').join('') + '</ul>The run is saved in the live log.';
+    const runs = window.lastRuns || [];
+    return 'Result (simulated data):<ul>' + cards.map((c, i) => '<li>' + esc(c.querySelector('h2').firstChild.textContent) + ': ' + esc(c.querySelector('.big, .bad').textContent.trim()) + why(runs[i] && runs[i][1]) + '</li>').join('') + '</ul>The run is saved in the live log.';
+  }
+
+  // Say why the broker released what it did, from the run's own record.
+  function why(r) {
+    if (!r || r.error) return '';
+    if (r.mode !== 'broker') return '<br><span class="note">No purpose declared, so the agent was handed the whole record.</span>';
+    const held = r.diff.in_context.length, total = r.privacy_budget.total_fields;
+    return '<br><span class="note">Purpose chosen: ' + esc(r.purpose || 'none') + '. Released ' + esc(r.diff.in_context.join(', ') || 'nothing') + '; withheld ' + (total - held) + ' of ' + total + ' fields.</span>';
   }
 
   $('chatsend').onclick = () => send(box.value);

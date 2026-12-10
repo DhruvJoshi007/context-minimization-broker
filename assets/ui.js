@@ -24,6 +24,7 @@ function card(title, r) {
 }
 
 async function show(pairs) {
+  window.lastRuns = pairs.map(p => [p[0], p[1]]);
   $('out').innerHTML = '<div class="cols">' + pairs.map(([t, r]) => card(t, r)).join('') + '</div>' +
     '<p class="note">Counts are from this run on made-up data. The reversed-text variant shows a real gap: the filter does not decode it.</p>';
   listenerStatus();
