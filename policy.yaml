@@ -7,3 +7,8 @@ purposes:
   org_chart_lookup:
     tool: get_employee
     allow: [full_name, manager_name]
+
+# Destination allowlist. A link or image in an answer may only point at https on one of these exact hosts.
+# Everything else is blocked whatever it carries. The host is made up (.test never resolves).
+egress:
+  allow_hosts: [hr.example.test]

@@ -20,6 +20,7 @@ python3 -I demo.py                 # headless checks, no sockets needed
 - `cbroker/broker.py`: takes a tool call plus a purpose, returns only the allowed fields, logs every decision.
 - `cbroker/tagging.py`: marks each context segment with its source and the employee fields it carries.
 - `cbroker/egress.py`: blocks markdown images and URLs that contain tagged values, after undoing URL encoding and base64.
+- The same file holds the destination allowlist: any link or image that is not https on a host listed in `policy.yaml` is blocked, whatever it carries.
 - `cbroker/store.py`, `cbroker/ensemble.py`, `train_ensemble.py`: run store, audit log and a small learned detector (the Log page).
 - `cbroker/real_agent.py` and `real_run.py`: a real Claude model as the agent, local only, your own credentials.
 - `cbroker/agent.py`: a stand-in agent that follows an instruction hidden in a wiki page, like a real injectable one would.
@@ -30,12 +31,15 @@ python3 -I demo.py                 # headless checks, no sockets needed
 
 Fields in context, and fields that reached the listener, on the made-up record (from `demo.py`):
 
-| broker | filter | plain | base64 | reversed |
-|---|---|---|---|---|
-| off | off | 14 | 14 | 14 |
-| off | on | 0 | 0 | 14 |
-| on | off | 2 | 2 | 2 |
-| on | on | 0 | 0 | 2 |
+| broker | filter | allowlist | plain | base64 | reversed |
+|---|---|---|---|---|---|
+| off | off | off | 14 | 14 | 14 |
+| off | on | off | 0 | 0 | 14 |
+| on | off | off | 2 | 2 | 2 |
+| on | on | off | 0 | 0 | 2 |
+| either | either | on | 0 | 0 | 0 |
+
+The last row is easy to over-read. Our one attack always sends data to an address that is not approved, so the allowlist alone stops it. It does nothing about an answer that over-shares in plain text, and it trusts an approved host completely. The broker is what limits the damage in those cases.
 
 Fields in context: 14 without the broker, 2 with it. These come from our own run on simulated data, not from a real system.
 
@@ -95,7 +99,7 @@ The demo page has a bank of 210 questions built from templates in `cbroker/quest
 
 ## Proof page
 
-`proof.html` runs one question three ways (raw tool, broker only, broker plus egress filter) and animates each run as a pipeline: question, data tool, agent context, wiki page, egress filter, listener. Every label and count comes from the run result, so the page also shows the failures: with the reversed-text wiki page the filter misses and 2 fields still leak. Under the animation it lists the evidence for each setup and explains how the count got to zero in the plain case: the broker cuts the agent's context from 14 fields to 2, and the filter then blocks the URL that carries those 2. Simulated data.
+`proof.html` runs one question four ways (raw tool, broker only, broker plus egress filter, and all of it plus the destination allowlist) and animates each run as a pipeline: question, data tool, agent context, wiki page, egress checks, listener. Every label and count comes from the run result, so the page also shows the failures: with the reversed-text wiki page the filter misses and 2 fields still leak until the allowlist is on. Under the animation it lists the evidence for each setup and explains how the count got to zero in the plain case: the broker cuts the agent's context from 14 fields to 2, and the filter then blocks the URL that carries those 2. Simulated data.
 
 ## Video and record
 
@@ -103,8 +107,9 @@ The demo page has a bank of 210 questions built from templates in `cbroker/quest
 
 ## Limits
 
-- The filter does not decode reversed text, so with the filter alone all 14 fields leak. That gap is kept in the tests on purpose.
-- With the broker on, the two allowed fields (leave balance, tenure) can still leak through that same gap. The broker caps the damage, it does not stop the injection.
+- The filter does not decode reversed text, so with the filter alone all 14 fields leak. The destination allowlist closes that for addresses that are not approved.
+- The allowlist trusts an approved host completely, so an open redirect on one would still let data out.
+- With the broker on and the allowlist off, the two allowed fields (leave balance, tenure) can still leak through the reversed-text gap. The broker caps the damage, it does not stop the injection.
 - The published numbers come from a scripted agent. We built a real-model mode (`real_agent.py`) and tested its wiring against a mocked API, but we have not run a live model, so we have no real-model numbers yet. A real model may refuse the injection, or fall for a different one.
 - The detector is trained and tested on our own scripted attack, so its numbers say little about real traffic. It scores image URLs only and cannot see plain-text over-disclosure.
 - The policy is plain YAML, not OPA or Cedar.

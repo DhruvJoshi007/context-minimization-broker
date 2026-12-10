@@ -18,8 +18,10 @@
     <ul class="plain">
       <li>The learned detector is trained and tested on our own scripted attack. It missed all 12 reversed-text attacks until it had seen labelled examples, then flagged 6 of the other 8. It scores image URLs only.</li>
       <li>The agent is a script that follows one planted instruction. A real-model mode exists for the local server (the wiring is tested against a mocked API), but we have not run a live model yet, so there are no real-model numbers here. It may refuse the planted instruction or fall for a different one.</li>
-      <li>The filter does not decode reversed text, so with the filter alone all 14 fields leak. We kept that gap in the tests on purpose.</li>
-      <li>The broker caps the damage but does not stop the injection. The two allowed fields can still leak through the same gap.</li>
+      <li>The filter does not decode reversed text, so with the filter alone all 14 fields leak. The destination allowlist closes that for addresses we have not approved.</li>
+      <li>The allowlist trusts an approved host completely. If that host has an open redirect, or lets an attacker read its logs, data can still get out.</li>
+      <li>Neither check sees over-sharing in plain text, such as an answer that quotes medical history. Only the broker helps there.</li>
+      <li>The broker caps the damage but does not stop the injection. Without the allowlist, the two allowed fields can still leak as reversed text.</li>
       <li>One tool, two purposes, a plain YAML policy.</li>
       <li>The demo page is a JavaScript port of the Python code. The two are kept in step by hand.</li>
     </ul>

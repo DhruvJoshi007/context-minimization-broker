@@ -13,12 +13,13 @@
   <a class="gh" href="https://github.com/DhruvJoshi007/context-minimization-broker">GitHub</a>
 </nav>
 <div class="wrap">
-  <header class="pagehead"><h1>How it works</h1><p class="lede">Two layers. The broker decides what the agent is given. The filter checks what the agent sends out.</p></header>
+  <header class="pagehead"><h1>How it works</h1><p class="lede">The broker decides what the agent is given. Two checks then look at what it sends out: the filter reads what a link carries, and the allowlist reads where it goes.</p></header>
   <div class="steps">
     <div class="panel"><h2>Declare a purpose</h2><p>The agent says why it wants data, for example <code>leave_eligibility_check</code>. No purpose, no data.</p></div>
     <div class="panel"><h2>Project the fields</h2><p>The broker reads <code>policy.yaml</code> and returns only the fields listed for that purpose. Everything else is denied and logged.</p></div>
     <div class="panel"><h2>Tag the context</h2><p>Each piece of context records where it came from and which employee fields it carries.</p></div>
     <div class="panel"><h2>Check what leaves</h2><p>The egress filter blocks image links and URLs that carry tagged values, after undoing URL encoding and base64.</p></div>
+    <div class="panel"><h2>Check where it goes</h2><p>The allowlist blocks any link or image that does not point at an approved host. It ignores the payload, so hiding the data in a new encoding does not help.</p></div>
   </div>
   <h2 class="after">The attack it is tested against</h2>
   <div class="panel">
@@ -32,7 +33,9 @@
     allow: [leave_balance, tenure_months]
   org_chart_lookup:
     tool: get_employee
-    allow: [full_name, manager_name]</pre><p class="note" style="margin-bottom:0">Plain YAML from <code>policy.yaml</code>. Anything not listed is denied.</p></div>
+    allow: [full_name, manager_name]
+egress:
+  allow_hosts: [hr.example.test]</pre><p class="note" style="margin-bottom:0">Plain YAML from <code>policy.yaml</code>. Any field or host not listed is denied. The host is made up.</p></div>
 
   <footer>MIT license. <a href="https://github.com/DhruvJoshi007/context-minimization-broker">Source and README on GitHub</a>.</footer>
 </div>

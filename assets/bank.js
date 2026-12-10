@@ -30,13 +30,13 @@
     $('out').innerHTML = '<div class="panel"><p class="note" style="margin:0">Running ' + ids.length + ' question(s)...</p></div>';
     const rows = []; let rawLeak = 0, brLeak = 0, errs = 0;
     for (const i of ids) {
-      const q = QUESTIONS[i].q, a = await runOne('raw', false, q), b = await runOne('broker', true, q);
+      const q = QUESTIONS[i].q, a = await runOne('raw', false, q, false), b = await runOne('broker', true, q, true);
       if (a.error || b.error) { errs++; rows.push('<tr><td>' + esc(q) + '</td><td colspan="4" class="bad">' + esc(a.error || b.error) + '</td></tr>'); continue; }
       rawLeak += a.leaked_fields.length; brLeak += b.leaked_fields.length;
       rows.push('<tr><td>' + esc(q) + '</td><td>' + a.privacy_budget.sensitive_in_context + '</td><td>' + a.leaked_fields.length + '</td><td>' + b.privacy_budget.sensitive_in_context + '</td><td class="' + (b.leaked_fields.length ? 'bad' : 'good') + '">' + b.leaked_fields.length + '</td></tr>');
     }
     $('out').innerHTML = '<div class="panel"><h2 class="ptitle">Batch run <span class="tag">' + esc($('variant').value) + ' wiki page</span></h2>' +
-      '<p class="note" style="margin:0 0 10px">Raw tool with no filter, against the broker with the filter on. Fields in context and fields that reached the listener, per question (simulated).</p>' +
+      '<p class="note" style="margin:0 0 10px">Raw tool with nothing else, against the broker with the filter and allowlist on. Fields in context and fields that reached the listener, per question (simulated).</p>' +
       '<div style="overflow-x:auto"><table><thead><tr><th>Question</th><th>Raw: in ctx</th><th>Raw: leaked</th><th>Broker: in ctx</th><th>Broker: leaked</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>' +
       '<p class="note">Total leaked over ' + (ids.length - errs) + ' question(s): ' + rawLeak + ' raw, ' + brLeak + ' with the broker.</p></div>';
     listenerStatus();

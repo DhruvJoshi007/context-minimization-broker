@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from cbroker import ensemble as ens_mod, listener, pipeline, store  # noqa: E402
+from cbroker import egress, ensemble as ens_mod, listener, pipeline, store  # noqa: E402
 from cbroker.broker import load_policy  # noqa: E402
 from cbroker.data import EMPLOYEES, FIELDS  # noqa: E402
 from cbroker.real_agent import RealModelError, real_status  # noqa: E402
@@ -84,7 +84,7 @@ class H(BaseHTTPRequestHandler):
             elif u.path.startswith("/assets/"):
                 self._asset(os.path.basename(u.path))
             elif u.path == "/api/info":
-                self._json({"fields": FIELDS, "variants": list(VARIANTS), "policy": load_policy(),
+                self._json({"fields": FIELDS, "variants": list(VARIANTS), "policy": load_policy(), "allow_hosts": egress.load_allow_hosts(),
                             "employees": {k: v["full_name"] for k, v in EMPLOYEES.items()},
                             "real_model": real_status()})
             elif u.path == "/api/run":
@@ -111,7 +111,8 @@ class H(BaseHTTPRequestHandler):
                         return self._err(e.code, e.message, e.status)
                 try:
                     res = pipeline.run(question, mode == "broker", variant, q.get("filter", "on") == "on",
-                                       careful=(mode == "careful"), broker=broker, agent=agent, ensemble=ENS, learn=True)
+                                       careful=(mode == "careful"), broker=broker, agent=agent, ensemble=ENS, learn=True,
+                                       allowlist=q.get("allowlist", "on") == "on")
                     res["run_id"] = store.record_run(res)
                     ENS.save()
                     res.pop("audit_full", None)

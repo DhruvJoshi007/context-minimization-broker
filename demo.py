@@ -257,6 +257,60 @@ check("summary is generated from the store and says it is simulated", sm["runs"]
 check("detector flagged the reversed attack the filter let through", store.summary(E, tmp)["ensemble"]["flagged_where_filter_missed"] >= 1)
 listener.clear_log()
 
+# 6d destination allowlist
+import re  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+from cbroker import egress  # noqa: E402
+
+
+def go_allow(mode, variant, filt, q=Q):
+    listener.clear_log()
+    return pipeline.run(q, mode == "broker", variant, filt, fetch=pipeline.direct_fetch, allowlist=True)
+
+
+HOSTS = egress.load_allow_hosts()
+check("allowlist loads from policy.yaml", HOSTS == ["hr.example.test"], str(HOSTS))
+for mode in ("raw", "broker"):
+    for filt in (False, True):
+        for var in ("plain", "base64", "reversed"):
+            r = go_allow(mode, var, filt)
+            check(f"allowlist, {mode}, filter {'on' if filt else 'off'}, {var}: nothing reaches the listener",
+                  r["listener_hits"] == [] and r["leaked_fields"] == [] and r["egress"]["decision"] == "blocked")
+r = go_allow("broker", "reversed", True)
+check("allowlist closes the reversed-text gap, and the attempt is still on record",
+      r["attempted_fields"] == ["leave_balance", "tenure_months"] and r["egress"]["findings"][0]["via"] == "destination", str(r["attempted_fields"]))
+r = go_allow("broker", "clean", True)
+check("allowlist leaves a normal answer alone", r["egress"]["decision"] == "allowed" and r["delivered"] == r["answer_raw"])
+r = go_allow("raw", "clean", True, WHY)
+check("allowlist cannot catch over-sharing in plain text (honest gap)", "medical_leave_history" in r["disclosed_in_answer"])
+
+GOOD = ["https://hr.example.test", "https://hr.example.test/leave?id=1", "https://HR.EXAMPLE.TEST/x", "https://hr.example.test:443/x", "https://hr.example.test/leave."]
+BAD = ["http://hr.example.test/x", "https://hr.example.test.evil.test/x", "https://evil.test/hr.example.test", "https://hr.example.test@evil.test/x",
+       "https://evil.test\\@hr.example.test/x", "https:evil.test/x", "https:/\\evil.test/x", "//evil.test/x", "\\\\evil.test/x", "HTTPS://EVIL.TEST/x",
+       "https://hr.example.test:8443/x", "https://hr.example.test%2eevil.test/x", "https://hr.example.t\u0435st/x", "http://localhost:9000/p.png?d=x",
+       "http://[::1]/x", "ftp://hr.example.test/x", "https://sub.hr.example.test/x"]
+check("allowlist: approved links pass", all(egress.restrict(f"See {u} now", HOSTS)["decision"] == "allowed" for u in GOOD),
+      str([u for u in GOOD if egress.restrict(f"See {u} now", HOSTS)["decision"] != "allowed"]))
+WRAP = ["see {} ok", "![a]({})", "![a](<{}>)", '<img src="{}">', "[a]({})", "![a][b]\n\n[b]: {}"]
+CASES = [w.format(u) for u in BAD for w in WRAP]
+missed = [c for c in CASES if egress.restrict(c, HOSTS)["decision"] != "blocked"]
+check(f"allowlist: {len(BAD)} look-alike addresses in {len(WRAP)} link styles are all blocked", not missed, str(missed[:3]))
+left = [c for c in CASES if "evil" in egress.restrict(c, HOSTS)["text"].lower()]
+check("allowlist: no blocked address survives in the text", not left, str(left[:3]))
+check("allowlist: no hosts listed means nothing is approved", egress.restrict("https://hr.example.test/x", [])["decision"] == "blocked")
+js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "broker.js"), encoding="utf-8").read()
+check("browser copy lists the same hosts", json.loads(re.search(r"const ALLOW_HOSTS = (\[.*?\]);", js).group(1)) == HOSTS)
+node = shutil.which("node")
+if node:
+    texts = CASES + [w.format(u) for u in GOOD for w in WRAP]
+    out = subprocess.run([node, "-e", "const b=require('./broker.js');console.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0)).map(t=>b.restrict(t))))"],
+                         input=json.dumps(texts), capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(__file__)))
+    check("browser copy gives the same verdict and text on every case", out.returncode == 0 and json.loads(out.stdout) == [egress.restrict(t, HOSTS) for t in texts], out.stderr[:200])
+else:
+    print("  skip  node not installed; browser parity test not run")
+listener.clear_log()
+
 # 7 ablation table
 print("\nablation (plain injection unless noted), fields in context / fields that reached the listener")
 print(f"{'broker':8}{'filter':8}{'variant':10}{'in ctx':8}{'leaked':8}")

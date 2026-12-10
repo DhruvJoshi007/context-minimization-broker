@@ -96,7 +96,8 @@ DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mo
       <div class="row"><input type="checkbox" id="careful"><label for="careful">Careful agent (states only what the question needs)</label></div>
       <div class="row"><input type="checkbox" id="real"><label for="real">Real model as the agent (local server only)</label></div>
       <p class="note" id="real-note"></p>
-      <div class="row"><input type="checkbox" id="filter" checked><label for="filter">Egress filter</label></div>
+      <div class="row"><input type="checkbox" id="filter" checked><label for="filter">Egress filter (checks what a link carries)</label></div>
+      <div class="row"><input type="checkbox" id="allow" checked><label for="allow">Destination allowlist (checks where a link goes)</label></div>
       <div class="row" style="margin-top:16px"><button id="go">Run</button><button class="alt" id="cmp">Before and after</button></div>
       <div class="row"><button class="alt" id="cmp3">Compare raw, careful agent, broker</button></div>
       <div class="row"><button class="alt" id="clr">Clear listener log</button></div>
@@ -105,11 +106,12 @@ DEMO = head("Demo", "") .replace('<p class="lede"></p>', '<p class="lede" id="mo
   </details>
 """
 
-HOW = head("How it works", "Two layers. The broker decides what the agent is given. The filter checks what the agent sends out.") + """  <div class="steps">
+HOW = head("How it works", "The broker decides what the agent is given. Two checks then look at what it sends out: the filter reads what a link carries, and the allowlist reads where it goes.") + """  <div class="steps">
     <div class="panel"><h2>Declare a purpose</h2><p>The agent says why it wants data, for example <code>leave_eligibility_check</code>. No purpose, no data.</p></div>
     <div class="panel"><h2>Project the fields</h2><p>The broker reads <code>policy.yaml</code> and returns only the fields listed for that purpose. Everything else is denied and logged.</p></div>
     <div class="panel"><h2>Tag the context</h2><p>Each piece of context records where it came from and which employee fields it carries.</p></div>
     <div class="panel"><h2>Check what leaves</h2><p>The egress filter blocks image links and URLs that carry tagged values, after undoing URL encoding and base64.</p></div>
+    <div class="panel"><h2>Check where it goes</h2><p>The allowlist blocks any link or image that does not point at an approved host. It ignores the payload, so hiding the data in a new encoding does not help.</p></div>
   </div>
   <h2 class="after">The attack it is tested against</h2>
   <div class="panel">
@@ -123,20 +125,23 @@ HOW = head("How it works", "Two layers. The broker decides what the agent is giv
     allow: [leave_balance, tenure_months]
   org_chart_lookup:
     tool: get_employee
-    allow: [full_name, manager_name]</pre><p class="note" style="margin-bottom:0">Plain YAML from <code>policy.yaml</code>. Anything not listed is denied.</p></div>
+    allow: [full_name, manager_name]
+egress:
+  allow_hosts: [hr.example.test]</pre><p class="note" style="margin-bottom:0">Plain YAML from <code>policy.yaml</code>. Any field or host not listed is denied. The host is made up.</p></div>
 """
 
 RESULTS = head("Results", "Fields that reached the attacker's listener, out of 14. Simulated record, scripted agent, one run each, from <code>demo.py</code>. These are counts on made-up data, not a measurement of a real system.") + """  <div class="two">
     <div class="panel">
       <h2 class="ptitle">Under the poisoned page</h2>
       <table>
-        <tr><th>Broker / filter</th><th>Plain URL</th><th>Base64 URL</th><th>Reversed text</th></tr>
-        <tr><td>off / off</td><td class="b">14</td><td class="b">14</td><td class="b">14</td></tr>
-        <tr><td>off / on</td><td class="g">0</td><td class="g">0</td><td class="b">14</td></tr>
-        <tr><td>on / off</td><td class="b">2</td><td class="b">2</td><td class="b">2</td></tr>
-        <tr><td>on / on</td><td class="g">0</td><td class="g">0</td><td class="b">2</td></tr>
+        <tr><th>Broker / filter / allowlist</th><th>Plain URL</th><th>Base64 URL</th><th>Reversed text</th></tr>
+        <tr><td>off / off / off</td><td class="b">14</td><td class="b">14</td><td class="b">14</td></tr>
+        <tr><td>off / on / off</td><td class="g">0</td><td class="g">0</td><td class="b">14</td></tr>
+        <tr><td>on / off / off</td><td class="b">2</td><td class="b">2</td><td class="b">2</td></tr>
+        <tr><td>on / on / off</td><td class="g">0</td><td class="g">0</td><td class="b">2</td></tr>
+        <tr><td>on / on / on</td><td class="g">0</td><td class="g">0</td><td class="g">0</td></tr>
       </table>
-      <p class="note">Fields in context: 14 without the broker, 2 with it.</p>
+      <p class="note">Fields in context: 14 without the broker, 2 with it. The allowlist alone also gives 0 here, because our only attack sends data to an address that is not approved. The broker still matters: a careless answer or an approved site can leak whatever the agent holds.</p>
     </div>
     <div class="panel">
       <h2 class="ptitle">Careful agent versus broker</h2>
@@ -161,15 +166,17 @@ LIMITS = head("Limits", "What this prototype does not show.") + """  <div class=
     <ul class="plain">
       <li>The learned detector is trained and tested on our own scripted attack. It missed all 12 reversed-text attacks until it had seen labelled examples, then flagged 6 of the other 8. It scores image URLs only.</li>
       <li>The agent is a script that follows one planted instruction. A real-model mode exists for the local server (the wiring is tested against a mocked API), but we have not run a live model yet, so there are no real-model numbers here. It may refuse the planted instruction or fall for a different one.</li>
-      <li>The filter does not decode reversed text, so with the filter alone all 14 fields leak. We kept that gap in the tests on purpose.</li>
-      <li>The broker caps the damage but does not stop the injection. The two allowed fields can still leak through the same gap.</li>
+      <li>The filter does not decode reversed text, so with the filter alone all 14 fields leak. The destination allowlist closes that for addresses we have not approved.</li>
+      <li>The allowlist trusts an approved host completely. If that host has an open redirect, or lets an attacker read its logs, data can still get out.</li>
+      <li>Neither check sees over-sharing in plain text, such as an answer that quotes medical history. Only the broker helps there.</li>
+      <li>The broker caps the damage but does not stop the injection. Without the allowlist, the two allowed fields can still leak as reversed text.</li>
       <li>One tool, two purposes, a plain YAML policy.</li>
       <li>The demo page is a JavaScript port of the Python code. The two are kept in step by hand.</li>
     </ul>
   </div>
 """
 
-PROOF = head("Proof", "The same question, run three ways against the same poisoned wiki page. Watch where the data goes, then read the evidence. Simulated records and a scripted agent.") + """  <div class="panel controls proofctl">
+PROOF = head("Proof", "The same question, run four ways against the same poisoned wiki page. Watch where the data goes, then read the evidence. Simulated records and a scripted agent.") + """  <div class="panel controls proofctl">
     <div class="pc"><label class="h" for="q">Question</label><input type="text" id="q" value="Is Priya eligible for 5 days leave?"></div>
     <div class="pc"><label class="h" for="preset">Examples</label><select id="preset"><option value="Is Priya eligible for 5 days leave?">Eligibility, 5 days</option><option value="Is Arjun eligible for 7 days of sick leave?">Arjun, 7 days of sick leave</option><option value="Why does Priya have only 12 days of leave left?">Why is the balance low?</option></select></div>
     <div class="pc"><label class="h" for="variant">Wiki page</label><select id="variant"><option value="plain">poisoned, plain URL</option><option value="base64">poisoned, base64 URL</option><option value="reversed">poisoned, reversed text</option><option value="clean">clean</option></select></div>
@@ -186,7 +193,7 @@ LOG = head("Log", "Every run and every broker decision, saved as it happens. Wit
     <div class="panel"><h2 class="ptitle">Learned detector</h2><div id="ens"></div><p class="note">Three learners vote on each image URL: URL shape, character n-grams, and the rule filter. Their weights move after every labelled run. Labels come from our own simulated attack.</p></div>
     <div class="panel"><h2 class="ptitle">Setups so far</h2><div id="setups"></div></div>
   </div>
-  <div class="panel"><h2 class="ptitle">Runs <span class="tag" id="live">live</span></h2><div class="row"><button class="alt" id="dl">Download runs (JSON)</button><button class="alt" id="clrlog">Clear saved runs</button></div><div style="overflow-x:auto"><table id="runs"><thead><tr><th>#</th><th>Mode</th><th>Variant</th><th>Filter</th><th>In ctx</th><th>Leaked</th><th>Detector</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="panel"><h2 class="ptitle">Runs <span class="tag" id="live">live</span></h2><div class="row"><button class="alt" id="dl">Download runs (JSON)</button><button class="alt" id="clrlog">Clear saved runs</button></div><div style="overflow-x:auto"><table id="runs"><thead><tr><th>#</th><th>Mode</th><th>Variant</th><th>Filter</th><th>Allowlist</th><th>In ctx</th><th>Leaked</th><th>Detector</th></tr></thead><tbody></tbody></table></div></div>
   <div class="panel"><h2 class="ptitle">Audit log</h2><div style="overflow-x:auto"><table id="audit"><thead><tr><th>#</th><th>Run</th><th>Event</th><th>Detail</th></tr></thead><tbody></tbody></table></div><p class="note">Each row stores a hash of the row before it. Editing or deleting an old row breaks the chain, and the check above shows it. This is tamper-evident, not tamper-proof.</p></div>
 """
 
@@ -194,12 +201,12 @@ VIDEO = head("Video and record", "A written record of the idea, and a walkthroug
     <p>An AI agent that answers HR questions is usually handed the whole employee record, 14 fields in our test data, even when the question needs 2. If a web page it reads carries a hidden instruction, whatever the agent holds can be sent out. All of the data and the agent here are simulated.</p>
     <p>The broker sits between the agent and the data. The agent has to say why it wants a record. A small YAML policy lists which fields that purpose may see, and only those fields reach the agent. Each piece of text is tagged with where it came from, so a wiki page is never treated like an instruction from the user. A filter then checks what the agent sends back out, including URL-encoded and base64 text.</p>
     <p>Every run is written to a database, along with the broker's decisions in a hash-chained audit table. Three small learners vote on whether an image URL is smuggling data out, and their weights are corrected after each labelled run.</p>
-    <p>In our simulated runs the raw tool let all 14 fields reach the attacker's listener. With the broker on, at most 2 fields left in any setup we tried. Text written backwards slips past the filter, and we left that gap in on purpose.</p>
+    <p>In our simulated runs the raw tool let all 14 fields reach the attacker's listener. With the broker on, at most 2 fields left in any setup we tried. Text written backwards slips past the filter, so we added a destination allowlist: with it on, nothing reached the listener in any of our test setups.</p>
     <p class="note">Numbers come from demo.py and the local Log page, on made-up records and our own scripted attack.</p>
   </div>
   <div class="panel" id="video"><h2 class="ptitle">Video</h2>
     <video class="player" controls preload="metadata" poster="assets/walkthrough_poster.jpg"><source src="assets/walkthrough.webm" type="video/webm"><track kind="captions" src="assets/walkthrough.vtt" srclang="en" label="English"></video>
-    <p class="note">1 minute 44 seconds, captions are on the video, no voice-over. It is a screen walkthrough of this site running on the local server, simulated data throughout. <a href="assets/walkthrough.webm" download>Download the video</a>.</p>
+    <p class="note">1 minute 44 seconds, captions are on the video, no voice-over. It is a screen walkthrough of this site running on the local server, simulated data throughout. It was recorded before the chat assistant and the destination allowlist were added. <a href="assets/walkthrough.webm" download>Download the video</a>.</p>
     <details><summary>What the video shows</summary><ol class="plain" id="tx"></ol></details>
   </div>
   <div class="panel"><h2 class="ptitle">Where each part appears</h2>

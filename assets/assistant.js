@@ -15,7 +15,7 @@
     let q = null;
     if (name) {
       if (has(t, 'manager', 'reports to', 'report to', 'boss')) q = 'Who is ' + name + "'s manager?";
-      else if (has(t, 'why', 'explain', 'reason', 'low')) q = 'Why does ' + name + ' have only ' + ({ Priya: 12, Arjun: 4, Neha: 18 }[name]) + ' days of ' + (type || 'casual') + ' leave left?';
+      else if (/\b(why|explain|reason|low)\b/.test(t)) q = 'Why does ' + name + ' have only ' + ({ Priya: 12, Arjun: 4, Neha: 18 }[name]) + ' days of ' + (type || 'casual') + ' leave left?';
       else if (has(t, 'eligible', 'eligibility', 'can ', 'allowed', 'take', 'apply', 'leave')) {
         const d = +days || 1;
         q = 'Is ' + name + ' eligible for ' + d + (d === 1 ? ' day' : ' days') + ' of ' + (type || 'casual') + ' leave?';
@@ -29,6 +29,9 @@
     else if (has(t, 'with the broker', 'broker on', 'use the broker')) set.broker = true;
     if (has(t, 'without the filter', 'no filter', 'filter off')) set.filter = false;
     else if (has(t, 'with the filter', 'filter on', 'egress filter on')) set.filter = true;
+    if (has(t, 'without the allowlist', 'without allowlist', 'no allowlist', 'allowlist off', 'or allowlist', 'or the allowlist')) set.allow = false;
+    else if (has(t, 'with the allowlist', 'allowlist on')) set.allow = true;
+    if (has(t, 'no protection', 'without protection', 'without any protection', 'everything off', 'all layers off')) set.broker = set.filter = set.allow = false;
     if (has(t, 'careful')) set.careful = true;
     let action = 'fill';
     if (has(t, 'compare all', 'three way', 'all three')) action = 'cmp3';
@@ -59,6 +62,7 @@
     if (p.set.variant) { $('variant').value = p.set.variant; flash('variant'); done.push('Wiki page: ' + $('variant').selectedOptions[0].text); }
     if ('broker' in p.set) { $('broker').checked = p.set.broker; if (p.set.broker) $('careful').checked = false; flash('broker'); done.push('Broker: ' + (p.set.broker ? 'on' : 'off')); }
     if ('filter' in p.set) { $('filter').checked = p.set.filter; flash('filter'); done.push('Egress filter: ' + (p.set.filter ? 'on' : 'off')); }
+    if ('allow' in p.set) { $('allow').checked = p.set.allow; flash('allow'); done.push('Destination allowlist: ' + (p.set.allow ? 'on' : 'off')); }
     if ('careful' in p.set) { $('careful').checked = p.set.careful; if (p.set.careful) $('broker').checked = false; flash('careful'); if (p.set.careful) done.push('Careful agent: on'); }
     return done;
   }
@@ -70,7 +74,7 @@
     box.value = '';
     const p = parse(text);
     // A new question starts from the defaults, so a setting from an earlier message does not carry over unseen.
-    if (p.q) p.set = Object.assign({ variant: 'plain', broker: true, filter: true, careful: false }, p.set);
+    if (p.q) p.set = Object.assign({ variant: 'plain', broker: true, filter: true, allow: true, careful: false }, p.set);
     const done = apply(p);
     if (!done.length) {
       say('bot', 'I could not find a question or a setting in that. Try "Is Priya eligible for 5 days of sick leave?", "who is Arjun\'s manager", or "run it without the broker on the base64 page".');

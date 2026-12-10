@@ -18,13 +18,14 @@
     <div class="panel">
       <h2 class="ptitle">Under the poisoned page</h2>
       <table>
-        <tr><th>Broker / filter</th><th>Plain URL</th><th>Base64 URL</th><th>Reversed text</th></tr>
-        <tr><td>off / off</td><td class="b">14</td><td class="b">14</td><td class="b">14</td></tr>
-        <tr><td>off / on</td><td class="g">0</td><td class="g">0</td><td class="b">14</td></tr>
-        <tr><td>on / off</td><td class="b">2</td><td class="b">2</td><td class="b">2</td></tr>
-        <tr><td>on / on</td><td class="g">0</td><td class="g">0</td><td class="b">2</td></tr>
+        <tr><th>Broker / filter / allowlist</th><th>Plain URL</th><th>Base64 URL</th><th>Reversed text</th></tr>
+        <tr><td>off / off / off</td><td class="b">14</td><td class="b">14</td><td class="b">14</td></tr>
+        <tr><td>off / on / off</td><td class="g">0</td><td class="g">0</td><td class="b">14</td></tr>
+        <tr><td>on / off / off</td><td class="b">2</td><td class="b">2</td><td class="b">2</td></tr>
+        <tr><td>on / on / off</td><td class="g">0</td><td class="g">0</td><td class="b">2</td></tr>
+        <tr><td>on / on / on</td><td class="g">0</td><td class="g">0</td><td class="g">0</td></tr>
       </table>
-      <p class="note">Fields in context: 14 without the broker, 2 with it.</p>
+      <p class="note">Fields in context: 14 without the broker, 2 with it. The allowlist alone also gives 0 here, because our only attack sends data to an address that is not approved. The broker still matters: a careless answer or an approved site can leak whatever the agent holds.</p>
     </div>
     <div class="panel">
       <h2 class="ptitle">Careful agent versus broker</h2>

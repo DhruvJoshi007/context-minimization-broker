@@ -14,7 +14,7 @@ async function summary() {
   $('sum').textContent = s.text;
   $('chain').textContent = s.audit.ok ? 'Audit chain verified: ' + s.audit.rows + ' rows, none altered.' : 'AUDIT CHAIN BROKEN at row ' + s.audit.broken_at + '.';
   $('setups').innerHTML = s.by_setup.length ? '<table><tr><th>Setup</th><th>Runs</th><th>Avg fields held</th><th>Runs with a leak</th></tr>' + s.by_setup.map(r =>
-    '<tr><td>' + r.mode + ' / filter ' + (r.filter ? 'on' : 'off') + '</td><td>' + r.runs + '</td><td>' + r.avg_fields_in_context + '</td><td>' + r.runs_with_leak + '</td></tr>').join('') + '</table>' : '<p class="note">No runs yet. Use the demo page.</p>';
+    '<tr><td>' + r.mode + ' / filter ' + (r.filter ? 'on' : 'off') + ' / allowlist ' + (r.allowlist ? 'on' : 'off') + '</td><td>' + r.runs + '</td><td>' + r.avg_fields_in_context + '</td><td>' + r.runs_with_leak + '</td></tr>').join('') + '</table>' : '<p class="note">No runs yet. Use the demo page.</p>';
   const w = (await get('/api/ensemble')).weights;
   $('ens').innerHTML = Object.entries(w).map(([k, v]) => '<div class="row" style="gap:10px"><span style="width:60px">' + esc(k) + '</span><span style="display:inline-block;height:10px;width:' + Math.round(v * 220) + 'px;background:var(--lime);border-radius:2px"></span><span>' + v.toFixed(2) + '</span></div>').join('');
 }
@@ -26,7 +26,7 @@ async function runs() {
     lastRun = Math.max(lastRun, r.id);
     const tr = tb.insertRow(0);
     const det = r.ens_p == null ? 'n/a' : (r.ens_p >= .5 ? 'attack ' : 'benign ') + r.ens_p.toFixed(2) + (r.ens_correct === 1 ? '' : (r.ens_correct === 0 ? ' (wrong)' : ''));
-    tr.innerHTML = '<td>' + r.id + '</td><td>' + esc(r.mode) + (r.engine === 'scripted' ? '' : ' / ' + esc(r.engine)) + '</td><td>' + esc(r.variant) + '</td><td>' + (r.filter ? 'on' : 'off') + '</td><td>' + r.in_ctx + '</td><td class="' + (r.leaked ? 'b' : 'g') + '">' + r.leaked + '</td><td>' + det + '</td>';
+    tr.innerHTML = '<td>' + r.id + '</td><td>' + esc(r.mode) + (r.engine === 'scripted' ? '' : ' / ' + esc(r.engine)) + '</td><td>' + esc(r.variant) + '</td><td>' + (r.filter ? 'on' : 'off') + '</td><td>' + (r.allowlist ? 'on' : 'off') + '</td><td>' + r.in_ctx + '</td><td class="' + (r.leaked ? 'b' : 'g') + '">' + r.leaked + '</td><td>' + det + '</td>';
   });
   while (tb.rows.length > 50) tb.deleteRow(-1);
 }
@@ -50,12 +50,12 @@ function localView() {
   $('sum').textContent = rows.length ? rows.length + ' run(s) saved in this browser, ' + leaks + ' with a leak. Simulated data.' : 'No runs yet. Ask the assistant on the Demo page.';
   $('chain').textContent = 'The hash-chained audit table and the learned detector need the local Python server. Here the broker decisions are listed as they were made.';
   const by = {};
-  rows.forEach(r => { const k = r.mode + ' / filter ' + (r.filter ? 'on' : 'off'); (by[k] = by[k] || []).push(r); });
+  rows.forEach(r => { const k = r.mode + ' / filter ' + (r.filter ? 'on' : 'off') + ' / allowlist ' + (r.allowlist ? 'on' : 'off'); (by[k] = by[k] || []).push(r); });
   $('setups').innerHTML = rows.length ? '<table><tr><th>Setup</th><th>Runs</th><th>Avg fields held</th><th>Runs with a leak</th></tr>' + Object.entries(by).map(([k, v]) =>
     '<tr><td>' + k + '</td><td>' + v.length + '</td><td>' + (v.reduce((a, r) => a + r.in_ctx, 0) / v.length).toFixed(1) + '</td><td>' + v.filter(r => r.leaked).length + '</td></tr>').join('') + '</table>' : '<p class="note">No runs yet.</p>';
   $('ens').innerHTML = '<p class="note">Needs the local server.</p>';
   const rt = $('runs').tBodies[0], at = $('audit').tBodies[0];
-  rt.innerHTML = rows.slice(-50).reverse().map(r => '<tr><td>' + r.id + '</td><td>' + esc(r.mode) + '</td><td>' + esc(r.variant) + '</td><td>' + (r.filter ? 'on' : 'off') + '</td><td>' + r.in_ctx + '</td><td class="' + (r.leaked ? 'b' : 'g') + '">' + r.leaked + '</td><td>n/a</td></tr>').join('');
+  rt.innerHTML = rows.slice(-50).reverse().map(r => '<tr><td>' + r.id + '</td><td>' + esc(r.mode) + '</td><td>' + esc(r.variant) + '</td><td>' + (r.filter ? 'on' : 'off') + '</td><td>' + (r.allowlist ? 'on' : 'off') + '</td><td>' + r.in_ctx + '</td><td class="' + (r.leaked ? 'b' : 'g') + '">' + r.leaked + '</td><td>n/a</td></tr>').join('');
   at.innerHTML = rows.slice(-30).reverse().flatMap(r => (r.audit || []).map(a => '<tr><td></td><td>' + r.id + '</td><td>' + esc(a.decision || '') + '</td><td style="font:12.5px \'Courier New\',monospace">' + esc(JSON.stringify(a).slice(0, 140)) + '</td></tr>')).join('');
 }
 

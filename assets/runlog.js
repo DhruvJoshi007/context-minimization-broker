@@ -6,7 +6,7 @@ const RunLog = (() => {
   const save = rows => { try { localStorage.setItem(KEY, JSON.stringify(rows.slice(-MAX))); } catch (e) { /* storage full or blocked */ } };
   function add(r) {
     const rows = all(), id = (rows.length ? rows[rows.length - 1].id : 0) + 1;
-    rows.push({ id, t: Date.now(), q: r.question, mode: r.mode, variant: r.variant, filter: r.filter ? 1 : 0, engine: 'scripted',
+    rows.push({ id, t: Date.now(), q: r.question, mode: r.mode, variant: r.variant, filter: r.filter ? 1 : 0, allowlist: r.allowlist ? 1 : 0, engine: 'scripted',
       in_ctx: r.privacy_budget.sensitive_in_context, needed: r.privacy_budget.needed, leaked: r.leaked_fields.length,
       purpose: r.purpose, audit: r.broker_audit || [] });
     save(rows);
@@ -28,8 +28,8 @@ const RunLog = (() => {
   async function refresh() {
     const { src, rows: rs } = await rows();
     document.getElementById('livetag').textContent = src === 'server' ? 'saved on server' : 'saved in this browser';
-    feed.innerHTML = rs.length ? rs.map(r => '<div class="lrow ' + (r.leaked ? 'lb' : 'lg') + '"><b>#' + r.id + '</b> ' + esc(r.mode) + ' / filter ' + (r.filter ? 'on' : 'off') + ' / ' + esc(r.variant) +
-      '<br>' + (r.q ? esc(r.q) + '<br>' : '') + r.in_ctx + ' fields held, <b>' + r.leaked + ' leaked</b></div>').join('') : '<p class="note">No runs yet. Ask the assistant something.</p>';
+    feed.innerHTML = rs.length ? rs.map(r => '<div class="lrow ' + (r.leaked ? 'lb' : 'lg') + '"><b>#' + r.id + '</b> ' + esc(r.mode) + ' / filter ' + (r.filter ? 'on' : 'off') + ' / allowlist ' + (r.allowlist ? 'on' : 'off') + ' / ' + esc(r.variant) +
+      '<br>' + (r.q || r.question ? esc(r.q || r.question) + '<br>' : '') + r.in_ctx + ' fields held, <b>' + r.leaked + ' leaked</b></div>').join('') : '<p class="note">No runs yet. Ask the assistant something.</p>';
   }
   window.refreshLiveFeed = refresh;
   document.addEventListener('runlogged', refresh);

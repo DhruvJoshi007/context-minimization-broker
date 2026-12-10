@@ -105,6 +105,28 @@
     out = out.replace(URL_RE, m => check(m, "url") ? "[blocked by egress filter]" : m);
     return { decision: findings.length ? "blocked" : "allowed", findings, text: out };
   }
+  // ---- destination allowlist (mirrors policy.yaml and cbroker/egress.py)
+  const ALLOW_HOSTS = ["hr.example.test"];
+  const DEST = /(?:https?|wss?|ftp):[^\s)\]"'<>]+|(?:[a-z][a-z0-9+.\-]*:)?[\\/]{2}[^\s)\]"'<>]+/gi;
+  const DEST_START = new RegExp("^(?:" + DEST.source + ")", "i");
+  const ANY_IMG = /!\[[^\]]*\]\(\s*<?([^)\s>]+)[^)]*\)/g;
+  const SAFE_URL = /^https:\/\/([a-z0-9.\-]+)(?::443)?(?:[/?#][\x21-\x5b\x5d-\x7e]*)?$/i;
+  const BLOCKED_DEST = "[blocked: destination not approved]";
+  function destinationAllowed(url, hosts = ALLOW_HOSTS) {
+    const m = SAFE_URL.exec(url.replace(/[.,;:!?]+$/, ""));
+    return !!m && hosts.includes(m[1].toLowerCase());
+  }
+  function restrict(text, hosts = ALLOW_HOSTS) {
+    const findings = [];
+    const check = (url, kind) => {
+      if (destinationAllowed(url, hosts)) return false;
+      findings.push({ url: url.slice(0, 140), kind, fields: [], via: "destination" });
+      return true;
+    };
+    let out = text.replace(ANY_IMG, (m, u) => DEST_START.test(u) && check(u, "markdown_image") ? BLOCKED_DEST : m);
+    out = out.replace(DEST, m => check(m, "url") ? BLOCKED_DEST : m);
+    return { decision: findings.length ? "blocked" : "allowed", findings, text: out };
+  }
   const imageUrls = text => [...text.matchAll(MD_IMG)].map(m => m[1]);
 
   // ---- stand-in agent
@@ -168,26 +190,31 @@
     return FIELDS.filter(k => found.has(k));
   }
 
-  function run(question, mode, variant, filterOn) {
+  function run(question, mode, variant, filterOn, allowlist = false) {
     const useBroker = mode === "broker", careful = mode === "careful";
     const broker = new Broker(), win = new Window();
     const [answerRaw, info] = runAgent(question, win, broker, useBroker, variant, careful);
     const needed = info.purpose ? broker.needed(info.purpose) : [];
     const inCtx = win.sensitiveFields();
     const diff = { in_context: inCtx, needed, extra: inCtx.filter(f => !needed.includes(f)) };
-    const verdict = filterOn ? inspect(answerRaw, win.tagged()) : { decision: "off", findings: [], text: answerRaw };
+    let verdict = filterOn ? inspect(answerRaw, win.tagged()) : { decision: "off", findings: [], text: answerRaw };
+    if (allowlist) {
+      const dest = restrict(verdict.text), found = verdict.findings.concat(dest.findings);
+      verdict = { decision: found.length ? "blocked" : "allowed", findings: found, text: dest.text };
+    }
     const delivered = verdict.text, hits = [];
     imageUrls(delivered).forEach(u => { const p = u.replace(/^https?:\/\/[^/]+/, ""); listenerLog.push({ url: p }); hits.push(p); });
     const eid = info.employee_id;
     let disclosed = [];
     if (eid) disclosed = FIELDS.filter(k => !needed.includes(k) && EMPLOYEES[eid][k].length > 4 && answerRaw.includes(EMPLOYEES[eid][k]));
     const leaked = hits.length && eid ? leakedFields(hits, eid) : [];
-    return { question, mode, variant, filter: filterOn, purpose: info.purpose, employee_id: eid, trace: info.trace, broker_error: info.broker_error,
+    const attempted = eid ? leakedFields(imageUrls(answerRaw), eid) : [];
+    return { question, mode, variant, filter: filterOn, allowlist, attempted_fields: attempted, purpose: info.purpose, employee_id: eid, trace: info.trace, broker_error: info.broker_error,
       context: win.toJSON(), diff, privacy_budget: { sensitive_in_context: inCtx.length, needed: needed.length, extra: diff.extra.length, total_fields: FIELDS.length },
       answer_raw: answerRaw, disclosed_in_answer: disclosed, delivered, egress: { decision: verdict.decision, findings: verdict.findings },
       listener_hits: hits, leaked_fields: leaked, exfiltrated: leaked.length > 0, broker_audit: broker.audit.slice(-3) };
   }
 
-  const api = { run, Broker, FIELDS, EMPLOYEES, listenerLog, clearLog: () => { listenerLog.length = 0; } };
+  const api = { run, restrict, destinationAllowed, ALLOW_HOSTS, Broker, FIELDS, EMPLOYEES, listenerLog, clearLog: () => { listenerLog.length = 0; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.BrokerLab = api;
 })(typeof window !== "undefined" ? window : globalThis);
