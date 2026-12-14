@@ -195,3 +195,9 @@ To make them again, serve this folder (`python3 -m http.server 8767`), run `pyth
 ## License
 
 MIT, see `LICENSE`.
+
+
+## Contributors
+- **DhruvJoshi007**
+- **goksking**
+
